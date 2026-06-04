@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardly · Editor de Tarjetas de Presentación</title>
+<meta name="description" content="Cardly — editor gratuito de tarjetas de presentación. 45 plantillas, horizontal y vertical, exporta JPG, PDF y PSD listo para imprenta. Por ORYUM OS.">
+<meta name="author" content="Mizael A. Tovar Reyes">
+
+<!-- ── FAVICON (rata pelona pixel — mascota ORYUM) ── -->
+<link rel="icon" type="image/svg+xml" href="assets/cardly-favicon.svg">
+<link rel="apple-touch-icon" href="assets/cardly-favicon.svg">
+
+<!-- ── FONTS ── -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Libre+Caslon+Text:wght@400;700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500;700&family=Figtree:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Archivo:wght@400;500;600;700;800;900&family=Anton&family=Jost:wght@300;400;500;700&family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ── CDNs ── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ag-psd@14.0.0/dist/bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════════════════
+   RESET & ROOT
+══════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:      #111217;
+  --bg2:     #16191F;
+  --bg3:     #1C2028;
+  --border:  #2A2D35;
+  --text:    #E8EAF0;
+  --dim:     #6B7280;
+  --accent:  #3B82F6;
+  --success: #10B981;
+  --danger:  #EF4444;
+  --warn:    #F59E0B;
+}
+
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px}
+
+/* ══════════════════════════════════════════════════════════
+   SCROLLBARS
+══════════════════════════════════════════════════════════ */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ══════════════════════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════════════════════ */
+.topbar{
+  height:48px;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;
+  overflow-x:auto;overflow-y:hidden;z-index:100;
+}
+.topbar::-webkit-scrollbar{display:none}
+
+.tb-logo{display:flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0}
+.tb-logo-icon{width:24px;height:24px;border-radius:6px;flex-shrink:0;image-rendering:pixelated;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.tb-logo-text{font-size:15px;font-weight:800;letter-spacing:-.02em;color:#fff;font-family:'Bricolage Grotesque',sans-serif}
+.tb-logo-text b{color:var(--accent);font-weight:800}
+.tb-logo-badge{font-size:8px;font-weight:700;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;border:1px solid var(--border);border-radius:4px;padding:1px 5px;margin-left:2px}
+
+.tb-sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+
+/* Face toggle */
+.face-toggle{display:flex;background:var(--bg3);border-radius:6px;padding:2px;gap:2px;flex-shrink:0}
+.face-btn{
+  padding:3px 12px;border-radius:4px;font-size:10px;font-weight:700;
+  letter-spacing:.10em;text-transform:uppercase;cursor:pointer;
+  border:none;color:var(--dim);background:transparent;transition:all .15s;
+  font-family:'Inter',sans-serif;white-space:nowrap;
+}
+.face-btn.active{background:var(--accent);color:#fff}
+
+/* Orient control */
+.orient-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}
+.orient-lbl{font-size:7px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
+
+/* Toolbar buttons */
+.tbtn{
+  padding:4px 10px;border-radius:5px;font-size:11px;font-weight:600;
+  cursor:pointer;border:1px solid var(--border);transition:all .15s;
+  font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0;
+  background:transparent;color:var(--dim);
+}
+.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+.tbtn:disabled{opacity:.35;pointer-events:none}
+.tbtn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.tbtn-accent:hover{background:#2563EB;border-color:#2563EB;color:#fff}
+.tbtn-success{background:var(--success);border-color:var(--success);color:#fff}
+.tbtn-success:hover{background:#059669}
+
+/* Add-element group */
+.add-group{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.add-lbl{font-size:8px;color:var(--dim);letter-spacing:.10em;text-transform:uppercase;white-space:nowrap}
+
+/* Zoom control */
+.zoom-group{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.zoom-val{font-size:11px;color:var(--dim);min-width:36px;text-align:center}
+
+.tb-right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-shrink:0}
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE BAR (visible only on mobile)
+══════════════════════════════════════════════════════════ */
+.mobile-bar{
+  display:none;align-items:center;justify-content:space-between;
+  padding:6px 12px;background:var(--bg2);border-bottom:1px solid var(--border);
+  gap:8px;flex-shrink:0;
+}
+.mob-badge{font-size:11px;font-weight:700;color:var(--dim)}
+
+/* Backdrop for mobile drawers */
+.backdrop{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:299;backdrop-filter:blur(2px);
+}
+.backdrop.show{display:block}
+
+/* ══════════════════════════════════════════════════════════
+   APP LAYOUT
+══════════════════════════════════════════════════════════ */
+body{display:flex;flex-direction:column}
+.app{display:flex;flex:1;min-height:0;overflow:hidden}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR LEFT (Gallery)
+══════════════════════════════════════════════════════════ */
+.sidebar-l{
+  width:200px;background:var(--bg2);border-right:1px solid var(--border);
+  overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;
+}
+
+.gal-section{}
+.gal-header{
+  padding:9px 12px 5px;font-size:9px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;user-select:none;gap:8px;
+  border-bottom:1px solid var(--border);
+}
+.gal-header:hover{color:var(--text)}
+.gal-arrow{font-size:8px;flex-shrink:0;transition:transform .2s}
+.gal-body{overflow:hidden;max-height:0;transition:max-height .28s ease}
+.gal-body.open{max-height:2000px}
+
+.tmpl-thumb{
+  margin:4px 8px;border-radius:6px;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:all .15s;
+}
+.tmpl-thumb:hover{border-color:rgba(59,130,246,.5)}
+.tmpl-thumb.active{border-color:var(--accent)}
+
+.tmpl-mini{
+  width:100%;aspect-ratio:90/55;position:relative;overflow:hidden;
+  border-radius:3px;
+}
+.tmpl-mini-v{aspect-ratio:55/90}
+.tmpl-name{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,.75));
+  font-size:8px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:rgba(255,255,255,.85);padding:8px 5px 3px;text-align:center;
+}
+
+/* ══════════════════════════════════════════════════════════
+   EDITOR MAIN (Canvas area)
+══════════════════════════════════════════════════════════ */
+.editor-main{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:var(--bg);padding:16px 12px 8px;
+  overflow:hidden;min-height:0;position:relative;
+  perspective:1600px; /* para el flip 3D del viewport */
+}
+
+/* Canvas viewport: sized by JS to zoom*W × zoom*H.
+   El flip 3D (rotateY) se aplica AQUÍ — no tiene scale,
+   así que nunca choca con el zoom (que vive en el stage interno). */
+.canvas-viewport{
+  position:relative;flex-shrink:0;
+  box-shadow:0 8px 40px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.06);
+  border-radius:8px;overflow:hidden;
+  transform-style:preserve-3d;backface-visibility:hidden;
+}
+.canvas-viewport.flipping{transition:transform .26s cubic-bezier(.4,0,.2,1)}
+
+/* Canvas stage: transform: scale(zoom) set by JS, origin top-left */
+.canvas-stage{
+  position:absolute;top:0;left:0;
+  transform-origin:top left;
+}
+
+/* The card itself */
+.card-canvas{
+  position:relative;overflow:hidden;border-radius:8px;
+  user-select:none;
+  /* width/height set by JS */
+}
+
+/* Snap guides (inside stage, outside card-canvas) */
+.snap-guide{position:absolute;pointer-events:none;z-index:400;display:none}
+.snap-guide-h{left:0;right:0;height:1px;background:rgba(255,60,60,.9)}
+.snap-guide-v{top:0;bottom:0;width:1px;background:rgba(255,60,60,.9)}
+
+/* Bleed & safe-zone guides */
+.bleed-guides{position:absolute;inset:0;pointer-events:none;z-index:300;border-radius:8px}
+.bleed-cut{position:absolute;inset:18px;border:1px dashed rgba(255,80,80,.5);border-radius:2px}
+.bleed-safe{position:absolute;inset:36px;border:1px dashed rgba(40,200,80,.35);border-radius:2px}
+.bleed-guides.hidden .bleed-cut,
+.bleed-guides.hidden .bleed-safe{display:none}
+
+.canvas-label{
+  margin-top:8px;font-size:9px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+  flex-shrink:0;
+}
+
+/* ══════════════════════════════════════════════════════════
+   ELEMENTS on canvas
+══════════════════════════════════════════════════════════ */
+.el{
+  position:absolute;cursor:move;
+  outline:1px solid transparent;outline-offset:1px;
+  transition:outline-color .1s;
+}
+.el:hover{outline-color:rgba(59,130,246,.45)}
+.el.selected{outline:2px solid var(--accent)!important;outline-offset:0}
+.el.sel-multi{outline:2px solid var(--success)!important;outline-offset:0}
+
+/* Text element: el div es el contenedor draggable, el texto va en .el-content */
+.el-text{
+  white-space:nowrap;line-height:1.2;
+  padding:1px 2px;cursor:move;
+}
+.el-content{
+  display:block;cursor:inherit;
+  /* hereda fontSize, color, fontFamily, textAlign, etc. del div padre */
+}
+.el-content[contenteditable="true"]{
+  cursor:text;outline:2px solid var(--accent);outline-offset:2px;
+  white-space:pre;min-width:10px;
+}
+
+/* Rect / QR / Logo elements */
+.el-rect{}
+.el-qr{overflow:hidden;position:relative}
+.el-logo{overflow:hidden;display:flex;align-items:center;justify-content:center}
+.el-logo img{max-width:100%;max-height:100%;object-fit:contain;display:block;pointer-events:none}
+
+/* QR inner fill */
+.qr-inner{position:absolute;inset:0;overflow:hidden;border-radius:3px}
+.qr-inner img{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+/* ── 8 Resize handles (Photoshop style) ── */
+.rh{
+  position:absolute;width:9px;height:9px;
+  background:#fff;border:1.5px solid var(--accent);border-radius:2px;
+  z-index:20;display:none;
+}
+.el.selected .rh{display:block}
+.rh-nw{top:-5px;left:-5px;cursor:nw-resize}
+.rh-n {top:-5px;left:calc(50% - 4px);cursor:n-resize}
+.rh-ne{top:-5px;right:-5px;cursor:ne-resize}
+.rh-e {top:calc(50% - 4px);right:-5px;cursor:e-resize}
+.rh-se{bottom:-5px;right:-5px;cursor:se-resize}
+.rh-s {bottom:-5px;left:calc(50% - 4px);cursor:s-resize}
+.rh-sw{bottom:-5px;left:-5px;cursor:sw-resize}
+.rh-w {top:calc(50% - 4px);left:-5px;cursor:w-resize}
+
+/* Delete button */
+.el-del{
+  position:absolute;top:-11px;right:-11px;
+  width:18px;height:18px;background:var(--danger);
+  border-radius:50%;border:none;color:#fff;font-size:12px;font-weight:700;
+  cursor:pointer;display:none;align-items:center;justify-content:center;
+  z-index:21;line-height:1;
+}
+.el.selected .el-del{display:flex}
+.el-del:hover{background:#dc2626}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR RIGHT (Properties)
+══════════════════════════════════════════════════════════ */
+.sidebar-r{
+  width:228px;background:var(--bg2);border-left:1px solid var(--border);
+  overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;
+}
+
+.prop-sec{padding:10px 12px;border-bottom:1px solid var(--border)}
+.prop-title{
+  font-size:9px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--dim);margin-bottom:10px;
+}
+
+.prop-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.prop-lbl{font-size:11px;color:var(--dim);flex:1;white-space:nowrap}
+.prop-val{font-size:11px;color:var(--text);text-align:right}
+
+/* Inputs */
+.inp{
+  background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+  color:var(--text);font-size:11px;padding:5px 8px;width:100%;
+  font-family:'Inter',sans-serif;
+}
+.inp:focus{outline:none;border-color:var(--accent)}
+.inp-sm{width:64px}
+.inp-color{
+  width:30px;height:26px;border-radius:4px;border:1px solid var(--border);
+  cursor:pointer;padding:0;background:none;flex-shrink:0;
+}
+.inp-range{width:100%;accent-color:var(--accent);cursor:pointer}
+select.inp{cursor:pointer}
+
+/* Buttons */
+.pbtn{
+  width:100%;padding:7px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:5px;color:var(--text);font-size:11px;font-weight:600;
+  cursor:pointer;text-align:center;transition:all .15s;
+  font-family:'Inter',sans-serif;
+}
+.pbtn:hover{border-color:var(--accent);color:var(--accent)}
+.pbtn+.pbtn{margin-top:5px}
+.pbtn-blue{background:var(--accent);border-color:var(--accent);color:#fff}
+.pbtn-blue:hover{background:#2563EB}
+.pbtn-green{background:var(--success);border-color:var(--success);color:#fff}
+.pbtn-green:hover{background:#059669}
+.pbtn-purple{background:#7C3AED;border-color:#7C3AED;color:#fff}
+.pbtn-purple:hover{background:#6D28D9}
+.pbtn-red{background:transparent;border-color:var(--danger);color:var(--danger)}
+.pbtn-red:hover{background:var(--danger);color:#fff}
+
+/* Selection empty state */
+.sel-empty{font-size:11px;color:var(--dim);text-align:center;padding:12px 0}
+
+/* Logo placeholder */
+.logo-ph{
+  width:80px;height:46px;background:var(--bg3);border:1px dashed var(--border);
+  border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-size:9px;color:var(--dim);cursor:pointer;transition:border-color .15s;
+  text-align:center;line-height:1.4;margin:0 auto 8px;
+}
+.logo-ph:hover{border-color:var(--accent)}
+
+/* QR preview */
+.qr-preview-box{
+  width:60px;height:60px;border-radius:4px;overflow:hidden;
+  margin:0 auto 8px;background:var(--bg3);
+}
+.qr-preview-box img{width:100%;height:100%;display:block}
+
+/* Alignment grid */
+.align-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}
+.align-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:5px;
+  color:var(--text);font-size:16px;padding:6px 4px;cursor:pointer;
+  transition:all .15s;line-height:1;text-align:center;
+}
+.align-btn:hover{border-color:var(--accent);color:var(--accent)}
+.align-btn-wide{grid-column:span 3}
+
+/* Align mode toggle */
+.align-mode{display:flex;gap:4px;margin-bottom:8px}
+.align-mode-btn{
+  flex:1;padding:5px 4px;border-radius:5px;font-size:10px;font-weight:600;
+  cursor:pointer;border:1px solid var(--border);background:var(--bg3);
+  color:var(--dim);transition:all .15s;font-family:'Inter',sans-serif;
+}
+.align-mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Font preview */
+.font-preview-row{margin-bottom:8px}
+.font-preview{font-size:18px;color:var(--text);line-height:1.3;padding:4px 0}
+
+/* Export info */
+.exp-info{
+  font-size:10px;color:var(--dim);line-height:1.6;
+  text-align:center;margin-bottom:10px;padding:0 4px;
+}
+.exp-info b{color:rgba(255,255,255,.5)}
+
+/* ══════════════════════════════════════════════════════════
+   STATUS BAR
+══════════════════════════════════════════════════════════ */
+.statusbar{
+  height:22px;background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:14px;
+  font-size:9px;color:var(--dim);flex-shrink:0;
+}
+.sb-sep{width:1px;height:12px;background:var(--border)}
+
+/* ══════════════════════════════════════════════════════════
+   EXPORT MODAL
+══════════════════════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;z-index:9999;
+  display:none;align-items:center;justify-content:center;
+  background:rgba(8,8,10,.82);backdrop-filter:blur(8px);
+}
+.modal-overlay.show{display:flex}
+.modal-box{
+  width:440px;max-width:94vw;background:#18181B;
+  border:1px solid var(--border);border-radius:18px;
+  padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.6);
+  font-family:'Inter',sans-serif;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.modal-head h3{color:#FAFAFA;font-size:17px;font-weight:600;letter-spacing:-.3px}
+.modal-close{background:none;border:none;color:var(--dim);font-size:22px;cursor:pointer;padding:0 4px;line-height:1}
+.modal-sub{color:var(--dim);font-size:12px;margin:0 0 20px}
+.modal-step-lbl{
+  color:var(--dim);font-size:10px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;
+}
+.face-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:20px}
+.exp-face-btn{
+  padding:10px 6px;border-radius:9px;border:1px solid #3F3F46;
+  background:#202024;color:#D4D4D8;font-size:12px;font-weight:500;
+  cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;
+}
+.exp-face-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.fmt-btns{display:flex;flex-direction:column;gap:6px}
+.fmt-btn{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  padding:12px;border-radius:10px;border:1px solid #2A2A30;
+  background:#1E1E22;cursor:pointer;width:100%;
+  font-family:'Inter',sans-serif;transition:border-color .15s;
+}
+.fmt-btn:hover{border-color:var(--accent)}
+.fmt-icon{font-size:18px;flex-shrink:0}
+.fmt-name{display:block;color:#FAFAFA;font-size:13px;font-weight:600;margin-bottom:2px}
+.fmt-desc{display:block;color:#71717A;font-size:11px}
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVE — Tablet
+══════════════════════════════════════════════════════════ */
+@media(max-width:1100px){
+  .sidebar-l{width:180px}
+  .sidebar-r{width:210px}
+  .add-group .add-lbl{display:none}
+}
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVE — Mobile (< 768px)
+══════════════════════════════════════════════════════════ */
+@media(max-width:768px){
+  .topbar{padding:0 8px;gap:5px}
+  .tb-logo-badge{display:none}  /* en móvil: solo ícono + "Cardly" */
+  .tb-sep{display:none}
+  .add-group,.zoom-group{display:none}
+  .tbtn{padding:4px 8px;font-size:10px}
+  .face-btn{padding:3px 8px;font-size:9px}
+  .mobile-bar{display:flex}
+
+  .sidebar-l,.sidebar-r{
+    position:fixed;top:0;bottom:0;z-index:300;
+    transition:transform .28s cubic-bezier(.4,0,.2,1);
+  }
+  .sidebar-l{
+    left:0;width:240px;top:48px;
+    transform:translateX(-105%);
+    box-shadow:4px 0 24px rgba(0,0,0,.5);
+  }
+  .sidebar-l.mob-open{transform:translateX(0)}
+  .sidebar-r{
+    right:0;width:260px;top:48px;
+    transform:translateX(105%);
+    box-shadow:-4px 0 24px rgba(0,0,0,.5);
+  }
+  .sidebar-r.mob-open{transform:translateX(0)}
+  .editor-main{padding:8px 6px 4px}
+  .statusbar{font-size:8px;padding:0 8px;gap:8px}
+  .statusbar .sb-sep{display:none}
+}
+
+/* ══════════════════════════════════════════════════════════
+   MISC UTILS
+══════════════════════════════════════════════════════════ */
+#logoInput{display:none}
+.hidden{display:none!important}
+
+/* Spinner del toast de exportación */
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══════════════════════════════════════════════ -->
+<header class="topbar">
+  <div class="tb-logo">
+    <img src="assets/cardly-favicon.svg" class="tb-logo-icon" alt="Cardly" width="24" height="24">
+    <span class="tb-logo-text">Card<b>ly</b></span>
+    <span class="tb-logo-badge">ORYUM OS</span>
+  </div>
+  <div class="tb-sep"></div>
+
+  <!-- Face toggle -->
+  <div class="face-toggle">
+    <button class="face-btn active" id="btnFront" onclick="switchFace('front')">FRENTE</button>
+    <button class="face-btn"        id="btnBack"  onclick="switchFace('back')">REVERSO</button>
+  </div>
+  <div class="tb-sep"></div>
+
+  <!-- Orientation -->
+  <div class="orient-wrap">
+    <span class="orient-lbl">Orientación</span>
+    <button class="tbtn" id="btnOrient" onclick="toggleOrientation()" style="font-size:13px;padding:3px 10px">⇔ H</button>
+  </div>
+  <div class="tb-sep"></div>
+
+  <!-- Undo / Redo -->
+  <button class="tbtn" id="btnUndo" onclick="undo()" title="Deshacer Ctrl+Z" disabled>↩</button>
+  <button class="tbtn" id="btnRedo" onclick="redo()" title="Rehacer Ctrl+Y" disabled>↪</button>
+  <div class="tb-sep"></div>
+
+  <!-- Guides -->
+  <button class="tbtn" id="btnGuides" onclick="toggleGuides()">Guías ✓</button>
+  <div class="tb-sep"></div>
+
+  <!-- Add elements -->
+  <div class="add-group">
+    <span class="add-lbl">Agregar:</span>
+    <button class="tbtn" onclick="addText()">＋ Texto</button>
+    <button class="tbtn" onclick="addRect()">＋ Rect</button>
+    <button class="tbtn" onclick="addLine()">＋ Línea</button>
+  </div>
+  <div class="tb-sep"></div>
+
+  <!-- Zoom -->
+  <div class="zoom-group">
+    <button class="tbtn" onclick="zoomBy(-0.1)" title="Alejar">−</button>
+    <span class="zoom-val" id="zoomVal">100%</span>
+    <button class="tbtn" onclick="zoomBy(+0.1)" title="Acercar">+</button>
+    <button class="tbtn" onclick="zoomFit()" title="Ajustar">⊡</button>
+  </div>
+
+  <div class="tb-right">
+    <button class="tbtn tbtn-success" onclick="openExportModal()">📤 Exportar</button>
+  </div>
+</header>
+
+<!-- ══ MOBILE BAR ════════════════════════════════════════== -->
+<div class="mobile-bar">
+  <button class="tbtn" onclick="toggleMobPanel('left')">☰ Plantillas</button>
+  <span class="mob-badge" id="mobOrientBadge">H</span>
+  <button class="tbtn" onclick="toggleMobPanel('right')">⚙ Props</button>
+</div>
+<div class="backdrop" id="backdrop" onclick="closeMobPanels()"></div>
+
+<!-- ══ APP ══════════════════════════════════════════════════ -->
+<div class="app">
+
+  <!-- ── GALLERY ─────────────────────────── -->
+  <aside class="sidebar-l" id="galleryPanel">
+    <!-- renderGallery() fills this -->
+  </aside>
+
+  <!-- ── CANVAS AREA ─────────────────────── -->
+  <section class="editor-main" id="editorMain">
+    <div class="canvas-viewport" id="canvasViewport">
+      <div class="canvas-stage" id="canvasStage">
+        <div class="card-canvas" id="canvasFront"></div>
+        <div class="card-canvas" id="canvasBack"  style="display:none"></div>
+        <div class="snap-guide snap-guide-h" id="snapH"></div>
+        <div class="snap-guide snap-guide-v" id="snapV"></div>
+        <div class="bleed-guides" id="bleedGuides">
+          <div class="bleed-cut"  title="Línea de corte 3mm"></div>
+          <div class="bleed-safe" title="Área segura 3mm"></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-label" id="canvasLabel">FRENTE · 90×55 mm · 350 DPI</div>
+  </section>
+
+  <!-- ── PROPERTIES ──────────────────────── -->
+  <aside class="sidebar-r" id="propsPanel">
+
+    <!-- BACKGROUND -->
+    <div class="prop-sec">
+      <div class="prop-title">Fondo de tarjeta</div>
+      <div class="prop-row">
+        <span class="prop-lbl">Color fondo</span>
+        <input type="color" class="inp-color" id="pBgColor" value="#FFFFFF" oninput="setCanvasBg(this.value)">
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">Barra acento</span>
+        <input type="color" class="inp-color" id="pBarColor" value="#2563EB" oninput="setBarColor(this.value)">
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">Panel QR (fondo)</span>
+        <input type="color" class="inp-color" id="pPanelColor" value="#FAFBFF" oninput="setPanelColor(this.value)">
+      </div>
+    </div>
+
+    <!-- LOGO -->
+    <div class="prop-sec">
+      <div class="prop-title">Logotipo</div>
+      <div class="logo-ph" id="logoPh" onclick="document.getElementById('logoInput').click()">
+        ＋ Subir<br><span style="font-size:8px;opacity:.6">PNG · JPG · SVG</span>
+      </div>
+      <button class="pbtn pbtn-blue" onclick="document.getElementById('logoInput').click()">📁 Seleccionar imagen</button>
+      <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(this)">
+      <div style="height:6px"></div>
+      <div class="prop-row">
+        <span class="prop-lbl">Tamaño</span>
+        <input type="range" class="inp-range" id="pLogoSize" min="20" max="300" value="80" oninput="resizeLogo(this.value)">
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">Color logo</span>
+        <input type="color" class="inp-color" id="pLogoColor" value="#000000" oninput="applyLogoColor(this.value)">
+      </div>
+      <button class="pbtn" onclick="resetLogoColor()" style="margin-top:4px">↺ Color original</button>
+    </div>
+
+    <!-- QR -->
+    <div class="prop-sec">
+      <div class="prop-title">Código QR</div>
+      <input type="text" class="inp" id="pQrUrl" placeholder="https://tusitio.com" value="https://velora.io" style="margin-bottom:8px" oninput="scheduleQrPreview()">
+      <div class="prop-row">
+        <span class="prop-lbl">Color QR</span>
+        <input type="color" class="inp-color" id="pQrFg" value="#000000" oninput="scheduleQrPreview()">
+        <span class="prop-lbl" style="margin-left:4px">Fondo</span>
+        <input type="color" class="inp-color" id="pQrBg" value="#FFFFFF" oninput="scheduleQrPreview()">
+      </div>
+      <div class="qr-preview-box" id="qrPreviewBox"></div>
+      <button class="pbtn" onclick="applyQrToCard()">Aplicar QR a tarjeta</button>
+    </div>
+
+    <!-- SELECTED ELEMENT -->
+    <div class="prop-sec" id="selSec">
+      <div class="prop-title">Elemento seleccionado</div>
+      <div class="sel-empty" id="selEmpty">Haz clic en un elemento</div>
+      <div id="selCtrls" style="display:none">
+
+        <div class="prop-row">
+          <span class="prop-lbl">Tipo</span>
+          <span class="prop-val" id="selType">—</span>
+        </div>
+
+        <!-- Text controls -->
+        <div id="textCtrls">
+          <input type="text" class="inp" id="selText" placeholder="Texto..." style="margin-bottom:8px" oninput="updateSelText(this.value)">
+          <div class="prop-row">
+            <span class="prop-lbl">Tamaño</span>
+            <input type="number" class="inp inp-sm" id="selFontSize" value="14" min="6" max="200" oninput="updateSelStyle('fontSize',this.value+'px')">
+            <span style="font-size:10px;color:var(--dim)">px</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Peso</span>
+            <select class="inp" id="selFontWeight" style="width:96px" onchange="updateSelStyle('fontWeight',this.value)">
+              <option value="300">Light</option>
+              <option value="400">Regular</option>
+              <option value="500">Medium</option>
+              <option value="600">Semibold</option>
+              <option value="700" selected>Bold</option>
+              <option value="800">Extrabold</option>
+              <option value="900">Black</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Fuente</span>
+          </div>
+          <select class="inp" id="selFont" style="margin-bottom:8px" onchange="changeFont(this.value)">
+            <optgroup label="── Display / Impacto ──">
+              <option value="'Bricolage Grotesque',sans-serif">Bricolage Grotesque</option>
+              <option value="'Fraunces',serif">Fraunces</option>
+              <option value="'Playfair Display',serif">Playfair Display</option>
+              <option value="'Bodoni Moda',serif">Bodoni Moda</option>
+              <option value="'Anton',sans-serif">Anton</option>
+              <option value="'Archivo',sans-serif">Archivo</option>
+            </optgroup>
+            <optgroup label="── Sans Modernas ──">
+              <option value="Inter,sans-serif">Inter</option>
+              <option value="'Manrope',sans-serif">Manrope</option>
+              <option value="'Sora',sans-serif">Sora</option>
+              <option value="'Space Grotesk',sans-serif">Space Grotesk</option>
+              <option value="'DM Sans',sans-serif">DM Sans</option>
+              <option value="'Figtree',sans-serif">Figtree</option>
+              <option value="'Work Sans',sans-serif">Work Sans</option>
+              <option value="'Libre Franklin',sans-serif">Libre Franklin</option>
+              <option value="'Plus Jakarta Sans',sans-serif">Plus Jakarta Sans</option>
+              <option value="'Jost',sans-serif">Jost</option>
+            </optgroup>
+            <optgroup label="── Serif Elegantes ──">
+              <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+              <option value="'Libre Caslon Text',serif">Libre Caslon</option>
+              <option value="'Newsreader',Georgia,serif">Newsreader</option>
+              <option value="'EB Garamond',serif">EB Garamond</option>
+              <option value="'Source Serif 4',serif">Source Serif 4</option>
+            </optgroup>
+            <optgroup label="── Mono ──">
+              <option value="'JetBrains Mono',monospace">JetBrains Mono</option>
+              <option value="'Space Mono',monospace">Space Mono</option>
+            </optgroup>
+            <optgroup label="── Clásicas ──">
+              <option value="Georgia,serif">Georgia</option>
+              <option value="Arial,sans-serif">Arial</option>
+            </optgroup>
+          </select>
+          <div id="fontPreviewRow" style="display:none;margin-bottom:8px">
+            <div style="font-size:9px;color:var(--dim);margin-bottom:3px">Vista previa:</div>
+            <div id="fontPreview" class="font-preview">Adrián Velázquez</div>
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Color texto</span>
+            <input type="color" class="inp-color" id="selColor" value="#000000" oninput="updateSelStyle('color',this.value)">
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Espaciado</span>
+            <input type="text" class="inp inp-sm" id="selSpacing" value="0" oninput="updateSelStyle('letterSpacing',this.value+'em')">
+            <span style="font-size:10px;color:var(--dim)">em</span>
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Mayúsculas</span>
+            <select class="inp" id="selTransform" style="width:88px" onchange="updateSelStyle('textTransform',this.value)">
+              <option value="none">Normal</option>
+              <option value="uppercase">MAYÚS</option>
+              <option value="lowercase">minús</option>
+            </select>
+          </div>
+        </div><!-- /textCtrls -->
+
+        <!-- Rect controls -->
+        <div id="rectCtrls" style="display:none">
+          <div class="prop-row">
+            <span class="prop-lbl">Color fondo</span>
+            <input type="color" class="inp-color" id="selBgCol" value="#000000" oninput="updateSelStyle('background',this.value)">
+          </div>
+          <div class="prop-row">
+            <span class="prop-lbl">Radio bordes</span>
+            <input type="text" class="inp inp-sm" id="selRadius" value="0" oninput="updateSelStyle('borderRadius',this.value+'px')">
+            <span style="font-size:10px;color:var(--dim)">px</span>
+          </div>
+        </div>
+
+        <!-- Common -->
+        <div class="prop-row" style="margin-top:4px">
+          <span class="prop-lbl">Opacidad</span>
+          <input type="range" class="inp-range" id="selOpacity" min="0" max="100" value="100" oninput="onOpacityChange(this.value)">
+          <span class="prop-val" id="selOpacityVal">100%</span>
+        </div>
+        <div style="height:8px"></div>
+
+        <!-- Capas (z-index) -->
+        <div class="prop-title" style="margin-bottom:6px">Orden / Capas</div>
+        <div class="align-grid">
+          <button class="align-btn" onclick="sendToBack()"   title="Enviar al fondo">⤓</button>
+          <button class="align-btn" onclick="sendBackward()" title="Atrás">↓</button>
+          <button class="align-btn" onclick="bringForward()" title="Adelante">↑</button>
+          <button class="align-btn align-btn-wide" onclick="bringToFront()" title="Traer al frente">⤒ Traer al frente</button>
+        </div>
+
+        <div style="height:8px"></div>
+
+        <!-- Acciones -->
+        <button class="pbtn" onclick="duplicateSelected()">⧉ Duplicar elemento</button>
+        <button class="pbtn pbtn-red" onclick="deleteSelected()" style="margin-top:5px">🗑 Eliminar elemento</button>
+      </div><!-- /selCtrls -->
+    </div><!-- /selSec -->
+
+    <!-- ALIGNMENT -->
+    <div class="prop-sec">
+      <div class="prop-title">Alinear</div>
+      <div class="align-mode">
+        <button id="alignModeCard" class="align-mode-btn active" onclick="setAlignMode('card')">📐 Tarjeta</button>
+        <button id="alignModeSafe" class="align-mode-btn"        onclick="setAlignMode('safe')">✂ Área segura</button>
+      </div>
+      <div class="align-grid">
+        <button class="align-btn" onclick="alignEl('left')"      title="Izquierda">⇤</button>
+        <button class="align-btn" onclick="alignEl('centerH')"   title="Centrar H">↔</button>
+        <button class="align-btn" onclick="alignEl('right')"     title="Derecha">⇥</button>
+        <button class="align-btn" onclick="alignEl('top')"       title="Arriba">⇡</button>
+        <button class="align-btn" onclick="alignEl('centerV')"   title="Centrar V">↕</button>
+        <button class="align-btn" onclick="alignEl('bottom')"    title="Abajo">⇣</button>
+        <button class="align-btn align-btn-wide" onclick="alignEl('center')" title="Centrar en tarjeta">⊕ Centrar en tarjeta</button>
+      </div>
+      <div style="font-size:9px;color:var(--dim);line-height:1.5">
+        Shift+clic = seleccionar varios<br>
+        Botones actúan sobre seleccionados
+      </div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="prop-sec" style="margin-top:auto">
+      <div class="prop-title">Exportar</div>
+      <div class="exp-info">
+        <b>350 DPI · JPG · PDF · PSD</b><br>
+        90×55 mm (H) · 55×90 mm (V)<br>
+        Listo para cualquier imprenta
+      </div>
+      <button class="pbtn pbtn-blue" style="font-size:13px;font-weight:700;padding:10px" onclick="openExportModal()">
+        📤 Exportar tarjeta...
+      </button>
+      <div style="font-size:9px;color:var(--dim);margin-top:6px;text-align:center;line-height:1.5">
+        Siempre pregunta: cara y formato.
+      </div>
+    </div>
+
+  </aside><!-- /propsPanel -->
+</div><!-- /app -->
+
+<!-- ══ STATUS BAR ═══════════════════════════════════════════ -->
+<footer class="statusbar">
+  <div id="sbTemplate">Plantilla: —</div>
+  <div class="sb-sep"></div>
+  <div id="sbFace">FRENTE</div>
+  <div class="sb-sep"></div>
+  <div id="sbPos">X:— Y:—</div>
+  <div class="sb-sep"></div>
+  <div id="sbSize">—×— px</div>
+  <div class="sb-sep"></div>
+  <div id="sbZoom">Zoom: 100%</div>
+  <div class="sb-sep"></div>
+  <div id="sbSel">Sin selección</div>
+</footer>
+
+<!-- ══ EXPORT MODAL ═════════════════════════════════════════ -->
+<div class="modal-overlay" id="exportOverlay" onclick="if(event.target===this)closeExportModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Exportar tarjeta</h3>
+      <button class="modal-close" onclick="closeExportModal()">×</button>
+    </div>
+    <p class="modal-sub">Elige qué cara y en qué formato.</p>
+
+    <div class="modal-step-lbl">1 · ¿Qué cara?</div>
+    <div class="face-btns">
+      <button class="exp-face-btn active" data-face="front" onclick="pickExpFace(this)">Frente</button>
+      <button class="exp-face-btn"        data-face="back"  onclick="pickExpFace(this)">Reverso</button>
+      <button class="exp-face-btn"        data-face="both"  onclick="pickExpFace(this)">Ambas</button>
+    </div>
+
+    <div class="modal-step-lbl">2 · ¿Qué formato?</div>
+    <div class="fmt-btns">
+      <button class="fmt-btn" onclick="runExport('jpg')">
+        <span class="fmt-icon">🖼️</span>
+        <span><span class="fmt-name">JPG digital</span><span class="fmt-desc">Redes, web y correo · 350 DPI</span></span>
+      </button>
+      <button class="fmt-btn" onclick="runExport('jpg-bleed')">
+        <span class="fmt-icon">📐</span>
+        <span><span class="fmt-name">JPG + sangría</span><span class="fmt-desc">Para imprenta · incluye 3 mm de corte</span></span>
+      </button>
+      <button class="fmt-btn" onclick="runExport('pdf')">
+        <span class="fmt-icon">📄</span>
+        <span><span class="fmt-name">PDF imprenta</span><span class="fmt-desc">96×61 mm · sangría + marcas de corte</span></span>
+      </button>
+      <button class="fmt-btn" onclick="runExport('psd')">
+        <span class="fmt-icon">🎨</span>
+        <span><span class="fmt-name">PSD Photoshop</span><span class="fmt-desc">Capas editables · ZIP si no disponible</span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(this)">
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   PASO 1b: ESTADO y CONSTANTES
+   (Las funciones JS se agregan en pasos siguientes)
+══════════════════════════════════════════════════════════ */
+
+const CANVAS_LANDSCAPE_W = 540;
+const CANVAS_LANDSCAPE_H = 330;
+const CANVAS_PORTRAIT_W  = 330;
+const CANVAS_PORTRAIT_H  = 540;
+const SNAP_PX = 8;
+const EXPORT_SCALE = 2.3; // ≈ 350 DPI
+
+const STATE = {
+  templateId:   null,
+  face:         'front',    // 'front' | 'back'
+  orientation:  'landscape',// 'landscape' | 'portrait'
+  zoom:         1,
+  guidesOn:     true,
+  alignMode:    'card',     // 'card' | 'safe'
+  selectedIds:  new Set(),  // IDs de .el seleccionados
+  logoDataUrl:  null,
+  elCounter:    1000,       // para IDs únicos
+  expFace:      'front',    // cara elegida en modal export
+  // Drag state
+  drag:  null,
+  // Resize state
+  resize: null,
+  // Undo/Redo
+  history:   { front:[], back:[] },
+  redoStack: { front:[], back:[] },
+  histLock:  false,
+  snapTimer: null,
+  qrTimer:   null,
+};
+
+/* Obtener dimensiones del canvas según orientación */
+function cw(){ return STATE.orientation==='portrait' ? CANVAS_PORTRAIT_W : CANVAS_LANDSCAPE_W; }
+function ch(){ return STATE.orientation==='portrait' ? CANVAS_PORTRAIT_H : CANVAS_LANDSCAPE_H; }
+
+/* Canvas activo */
+function activeCanvas(){ return document.getElementById('canvas' + cap(STATE.face)); }
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* Convertir coordenada de pantalla → canvas (compensando zoom + posición canvas) */
+function screenToCanvas(clientX, clientY){
+  const stage = document.getElementById('canvasStage');
+  const rect  = stage.getBoundingClientRect();
+  const z     = STATE.zoom;
+  return {
+    x: (clientX - rect.left)  / z,
+    y: (clientY - rect.top)   / z,
+  };
+}
+
+/* ID único para elemento nuevo */
+function newId(prefix){ return prefix + (STATE.elCounter++); }
+
+/* rgbToHex helper */
+function rgbToHex(color){
+  if (!color) return '#000000';
+  if (color.startsWith('#')) return color.length === 7 ? color : color;
+  const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) return '#000000';
+  return '#' + [m[1],m[2],m[3]].map(n => parseInt(n).toString(16).padStart(2,'0')).join('');
+}
+
+/* Clamp value */
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+/* Descarga blob */
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+
+
+const TEMPLATES_BASIC = [{"id": "velora-gris", "name": "VELORA Gris", "cat": "gris", "orientation": "landscape", "thumbBg": "#E8E8E6", "thumbAccent": "#2563EB", "thumbText": "#111", "front": {"bg": "#E8E8E6", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#2563EB", "borderRadius": "0 3px 3px 0"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "#DCDCDA", "borderLeft": "1px solid rgba(0,0,0,.07)"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "VELORA", "style": {"fontSize": "42px", "fontWeight": "900", "letterSpacing": "-.03em", "color": "#111827", "lineHeight": "1", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 44, "y": 96, "content": "Ideas que se convierten en producto.", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".10em", "textTransform": "uppercase", "color": "#6B7280", "fontFamily": "Inter,sans-serif"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 272, "content": "velora.io", "style": {"fontSize": "11px", "fontWeight": "600", "color": "#2563EB", "letterSpacing": ".02em", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#111827", "qrBg": "#DCDCDA", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#2D2D2D", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 128, "w": 540, "content": "VELORA", "style": {"fontSize": "58px", "fontWeight": "900", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "'Bricolage Grotesque',sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 196, "w": 540, "content": "velora.io", "style": {"fontSize": "10px", "color": "#666", "letterSpacing": ".15em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "persona-gris", "name": "Persona Gris", "cat": "gris", "orientation": "landscape", "thumbBg": "#EDE8E0", "thumbAccent": "#C26B4A", "thumbText": "#3B2F25", "front": {"bg": "#EDE8E0", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 44, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "20px", "fontWeight": "600", "color": "#3B2F25", "lineHeight": "1.25", "fontFamily": "'Newsreader',Georgia,serif", "letterSpacing": "-.01em", "whiteSpace": "pre"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 100, "content": "Diseñador & Desarrollador", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".12em", "textTransform": "uppercase", "color": "#C26B4A", "fontFamily": "Inter,sans-serif"}}, {"id": "div", "type": "rect", "x": 44, "y": 122, "w": 36, "h": 1, "style": {"background": "#C26B4A", "opacity": ".5"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 276, "content": "velora.io", "style": {"fontSize": "10px", "fontWeight": "500", "color": "#5C4A38", "fontFamily": "Inter,sans-serif"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "rgba(0,0,0,.04)", "borderLeft": "1px solid rgba(0,0,0,.06)"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#3B2F25", "qrBg": "#E2DAD1", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#5C4A38", "elements": [{"id": "bn", "type": "text", "label": "Nombre", "x": 0, "y": 118, "w": 540, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "20px", "fontWeight": "600", "color": "#FAF0E6", "textAlign": "center", "display": "block", "fontFamily": "'Newsreader',Georgia,serif", "lineHeight": "1.35", "whiteSpace": "pre"}}, {"id": "bd", "type": "rect", "x": 220, "y": 174, "w": 100, "h": 1, "style": {"background": "#C26B4A"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 186, "w": 540, "content": "velora.io", "style": {"fontSize": "9px", "color": "rgba(250,240,230,.45)", "letterSpacing": ".14em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "negocio-gris", "name": "Negocio Gris", "cat": "gris", "orientation": "landscape", "thumbBg": "#E4E6E8", "thumbAccent": "#374151", "thumbText": "#111", "front": {"bg": "#E4E6E8", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#374151", "borderRadius": "0 3px 3px 0"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "#D8DADD", "borderLeft": "1px solid rgba(0,0,0,.07)"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "NEXFIX", "style": {"fontSize": "42px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#111827", "lineHeight": "1", "fontFamily": "Inter,sans-serif"}}, {"id": "sub", "type": "text", "label": "Servicio", "x": 44, "y": 96, "content": "Reparación de Equipos", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".12em", "textTransform": "uppercase", "color": "#6B7280", "fontFamily": "Inter,sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 192, "content": "+52 55 6380 4291", "style": {"fontSize": "16px", "fontWeight": "700", "color": "#111827", "letterSpacing": "-.01em", "fontFamily": "Inter,sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 220, "content": "hola@nexfix.mx", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#6B7280", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#111827", "qrBg": "#D8DADD", "defaultUrl": "https://nexfix.mx"}]}, "back": {"bg": "#374151", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 128, "w": 540, "content": "NEXFIX", "style": {"fontSize": "58px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "Inter,sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "bt", "type": "text", "label": "Tagline", "x": 0, "y": 194, "w": 540, "content": "Reparación de Equipos · Especialistas", "style": {"fontSize": "9px", "color": "#6B7280", "letterSpacing": ".14em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "velora-blanco", "name": "VELORA Blanco", "cat": "blanco", "orientation": "landscape", "thumbBg": "#FFFFFF", "thumbAccent": "#2563EB", "thumbText": "#0F172A", "front": {"bg": "#FFFFFF", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#2563EB", "borderRadius": "0 3px 3px 0"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "#FAFBFF", "borderLeft": "1px solid rgba(37,99,235,.08)"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "VELORA", "style": {"fontSize": "42px", "fontWeight": "900", "letterSpacing": "-.03em", "color": "#0F172A", "lineHeight": "1", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 44, "y": 96, "content": "Ideas que se convierten en producto.", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".10em", "textTransform": "uppercase", "color": "#94A3B8", "fontFamily": "Inter,sans-serif"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 272, "content": "velora.io", "style": {"fontSize": "11px", "fontWeight": "600", "color": "#2563EB", "letterSpacing": ".02em", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#0F172A", "qrBg": "#FAFBFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0F172A", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 118, "w": 540, "content": "VELORA", "style": {"fontSize": "58px", "fontWeight": "900", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "'Bricolage Grotesque',sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "ba", "type": "text", "label": "Acento", "x": 0, "y": 184, "w": 540, "content": ".io", "style": {"fontSize": "28px", "fontWeight": "900", "letterSpacing": "-.03em", "color": "#2563EB", "textAlign": "center", "display": "block", "fontFamily": "'Bricolage Grotesque',sans-serif", "lineHeight": "1"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 218, "w": 540, "content": "velora.io", "style": {"fontSize": "10px", "color": "#475569", "letterSpacing": ".15em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "persona-crema", "name": "Persona Crema", "cat": "blanco", "orientation": "landscape", "thumbBg": "#FAF8F5", "thumbAccent": "#C26B4A", "thumbText": "#1E3A5F", "front": {"bg": "#FAF8F5", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 40, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "20px", "fontWeight": "600", "color": "#1E3A5F", "lineHeight": "1.25", "fontFamily": "'Newsreader',Georgia,serif", "letterSpacing": "-.01em", "whiteSpace": "pre"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 96, "content": "Diseñador & Desarrollador", "style": {"fontSize": "8.5px", "fontWeight": "400", "letterSpacing": ".12em", "textTransform": "uppercase", "color": "#C26B4A", "fontFamily": "Inter,sans-serif"}}, {"id": "div", "type": "rect", "x": 44, "y": 120, "w": 36, "h": 1, "style": {"background": "#C26B4A", "opacity": ".4"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 276, "content": "velora.io", "style": {"fontSize": "10px", "fontWeight": "500", "color": "#1E3A5F", "fontFamily": "Inter,sans-serif"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "rgba(30,58,95,.02)", "borderLeft": "1px solid rgba(30,58,95,.07)"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#1E3A5F", "qrBg": "#FAF8F5", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1E3A5F", "elements": [{"id": "bn", "type": "text", "label": "Nombre", "x": 0, "y": 116, "w": 540, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "19px", "fontWeight": "600", "color": "#FAF8F5", "textAlign": "center", "display": "block", "fontFamily": "'Newsreader',Georgia,serif", "lineHeight": "1.35", "whiteSpace": "pre"}}, {"id": "bd", "type": "rect", "x": 220, "y": 172, "w": 100, "h": 1, "style": {"background": "#C26B4A"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 184, "w": 540, "content": "velora.io", "style": {"fontSize": "9px", "color": "rgba(250,248,245,.45)", "letterSpacing": ".15em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "negocio-blanco", "name": "Negocio Blanco", "cat": "blanco", "orientation": "landscape", "thumbBg": "#FFFFFF", "thumbAccent": "#111827", "thumbText": "#111827", "front": {"bg": "#FFFFFF", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#111827", "borderRadius": "0 3px 3px 0"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "#FAFAFA", "borderLeft": "1px solid #F3F4F6"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "NEXFIX", "style": {"fontSize": "42px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#111827", "lineHeight": "1", "fontFamily": "Inter,sans-serif"}}, {"id": "sub", "type": "text", "label": "Servicio", "x": 44, "y": 96, "content": "Reparación de Equipos", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".14em", "textTransform": "uppercase", "color": "#6B7280", "fontFamily": "Inter,sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 192, "content": "+52 55 6380 4291", "style": {"fontSize": "16px", "fontWeight": "700", "color": "#111827", "letterSpacing": "-.01em", "fontFamily": "Inter,sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 220, "content": "hola@nexfix.mx", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#6B7280", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#111827", "qrBg": "#FAFAFA", "defaultUrl": "https://nexfix.mx"}]}, "back": {"bg": "#111827", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 126, "w": 540, "content": "NEXFIX", "style": {"fontSize": "58px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "Inter,sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "bt", "type": "text", "label": "Tagline", "x": 0, "y": 194, "w": 540, "content": "Reparación de Equipos", "style": {"fontSize": "9px", "color": "#6B7280", "letterSpacing": ".16em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "velora-negro", "name": "VELORA Negro", "cat": "negro", "orientation": "landscape", "thumbBg": "#0D1117", "thumbAccent": "#3B82F6", "thumbText": "#FFF", "front": {"bg": "#0D1117", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#3B82F6", "borderRadius": "0 3px 3px 0", "boxShadow": "0 0 12px rgba(59,130,246,.5)"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "rgba(59,130,246,.03)", "borderLeft": "1px solid rgba(59,130,246,.1)"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "VELORA", "style": {"fontSize": "42px", "fontWeight": "900", "letterSpacing": "-.03em", "color": "#FFFFFF", "lineHeight": "1", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 44, "y": 96, "content": "Ideas que se convierten en producto.", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".10em", "textTransform": "uppercase", "color": "#3B3F4A", "fontFamily": "Inter,sans-serif"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 272, "content": "velora.io", "style": {"fontSize": "11px", "fontWeight": "500", "color": "#3B82F6", "letterSpacing": ".02em", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#3B82F6", "qrBg": "#0D1117", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0D1117", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 114, "w": 540, "content": "VELORA", "style": {"fontSize": "60px", "fontWeight": "900", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "'Bricolage Grotesque',sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "ba", "type": "text", "label": "Acento", "x": 0, "y": 184, "w": 540, "content": ".io", "style": {"fontSize": "30px", "fontWeight": "900", "color": "#3B82F6", "textAlign": "center", "display": "block", "fontFamily": "'Bricolage Grotesque',sans-serif", "lineHeight": "1"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 220, "w": 540, "content": "velora.io", "style": {"fontSize": "10px", "color": "#2D3A50", "letterSpacing": ".15em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "persona-negro", "name": "Persona Negro", "cat": "negro", "orientation": "landscape", "thumbBg": "#0C0E11", "thumbAccent": "#C26B4A", "thumbText": "#F5F0E8", "front": {"bg": "#0C0E11", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "linear-gradient(180deg,#C26B4A 0%,#E8A87C 50%,#C26B4A 100%)", "borderRadius": "0 3px 3px 0", "boxShadow": "0 0 10px rgba(194,107,74,.4)"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "rgba(194,107,74,.02)", "borderLeft": "1px solid rgba(194,107,74,.09)"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 40, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "20px", "fontWeight": "600", "color": "#F5F0E8", "lineHeight": "1.25", "fontFamily": "'Newsreader',Georgia,serif", "letterSpacing": "-.01em", "whiteSpace": "pre"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 98, "content": "Diseñador & Desarrollador", "style": {"fontSize": "8.5px", "fontWeight": "400", "letterSpacing": ".14em", "textTransform": "uppercase", "color": "#C26B4A", "fontFamily": "Inter,sans-serif"}}, {"id": "url", "type": "text", "label": "URL", "x": 44, "y": 274, "content": "velora.io", "style": {"fontSize": "10px", "fontWeight": "500", "color": "#7B9BCA", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#C26B4A", "qrBg": "#0C0E11", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0C0E11", "elements": [{"id": "bn", "type": "text", "label": "Nombre", "x": 0, "y": 114, "w": 540, "content": "Adrián Velázquez\nRíos", "style": {"fontSize": "19px", "fontWeight": "600", "color": "#F5F0E8", "textAlign": "center", "display": "block", "fontFamily": "'Newsreader',Georgia,serif", "lineHeight": "1.35", "whiteSpace": "pre"}}, {"id": "bd", "type": "rect", "x": 220, "y": 174, "w": 100, "h": 1, "style": {"background": "#C26B4A"}}, {"id": "bu", "type": "text", "label": "URL", "x": 0, "y": 186, "w": 540, "content": "velora.io", "style": {"fontSize": "9px", "color": "#3A3028", "letterSpacing": ".15em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}, {"id": "negocio-negro", "name": "Negocio Negro", "cat": "negro", "orientation": "landscape", "thumbBg": "#0F1115", "thumbAccent": "rgba(255,255,255,.2)", "thumbText": "#FFF", "front": {"bg": "#0F1115", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "rgba(255,255,255,.15)", "borderRadius": "0 3px 3px 0"}}, {"id": "panel", "type": "rect", "x": 390, "y": 0, "w": 150, "h": 330, "style": {"background": "rgba(255,255,255,.01)", "borderLeft": "1px solid rgba(255,255,255,.04)"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 42, "content": "NEXFIX", "style": {"fontSize": "42px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#FFFFFF", "lineHeight": "1", "fontFamily": "Inter,sans-serif"}}, {"id": "sub", "type": "text", "label": "Servicio", "x": 44, "y": 96, "content": "Reparación de Equipos", "style": {"fontSize": "9px", "fontWeight": "500", "letterSpacing": ".14em", "textTransform": "uppercase", "color": "#2A2F38", "fontFamily": "Inter,sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 192, "content": "+52 55 6380 4291", "style": {"fontSize": "16px", "fontWeight": "700", "color": "#FFFFFF", "letterSpacing": "-.01em", "fontFamily": "Inter,sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 220, "content": "hola@nexfix.mx", "style": {"fontSize": "10px", "color": "#2A2F38", "fontFamily": "Inter,sans-serif"}}, {"id": "qr", "type": "qr", "x": 413, "y": 115, "w": 82, "h": 82, "qrFg": "#E5E7EB", "qrBg": "#0F1115", "defaultUrl": "https://nexfix.mx"}]}, "back": {"bg": "#0F1115", "elements": [{"id": "bb", "type": "text", "label": "Marca", "x": 0, "y": 126, "w": 540, "content": "NEXFIX", "style": {"fontSize": "58px", "fontWeight": "800", "letterSpacing": "-.04em", "color": "#FFFFFF", "textAlign": "center", "fontFamily": "Inter,sans-serif", "lineHeight": "1", "display": "block"}}, {"id": "bt", "type": "text", "label": "Tagline", "x": 0, "y": 194, "w": 540, "content": "Reparación de Equipos", "style": {"fontSize": "9px", "color": "#252830", "letterSpacing": ".16em", "textTransform": "uppercase", "textAlign": "center", "display": "block", "fontFamily": "Inter,sans-serif"}}]}}];
+
+const TEMPLATES_PREMIUM = [{"id": "tech-h", "name": "Tech Startup H", "cat": "tech", "orientation": "landscape", "thumbBg": "#0B0F1A", "thumbAccent": "#6366F1", "thumbText": "#F8FAFC", "front": {"bg": "#0B0F1A", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#6366F1"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 120, "content": "Sofía Mendoza", "style": {"fontSize": "24px", "fontWeight": "700", "color": "#F8FAFC", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 154, "content": "Head of Product · Nodewave", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#94A3B8", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 210, "content": "sofia@nodewave.io", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#CBD5E1", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 230, "content": "+52 55 4821 0093", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#CBD5E1", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "qr", "type": "qr", "x": 430, "y": 125, "w": 80, "h": 80, "qrFg": "#F8FAFC", "qrBg": "#0B0F1A", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#6366F1", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 190, "y": 108, "content": "nw", "style": {"fontSize": "120px", "fontWeight": "700", "color": "#0B0F1A", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 160, "y": 250, "content": "Ship faster. Scale smarter.", "style": {"fontSize": "13px", "fontWeight": "500", "color": "#E0E7FF", "fontFamily": "'Space Grotesk',sans-serif"}}]}}, {"id": "tech-v", "name": "Tech Startup V", "cat": "tech", "orientation": "portrait", "thumbBg": "#0B0F1A", "thumbAccent": "#6366F1", "thumbText": "#F8FAFC", "front": {"bg": "#0B0F1A", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 6, "style": {"background": "#6366F1"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 80, "content": "Sofía Mendoza", "style": {"fontSize": "24px", "fontWeight": "700", "color": "#F8FAFC", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 114, "content": "Head of Product · Nodewave", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#94A3B8", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 40, "y": 170, "content": "sofia@nodewave.io", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#CBD5E1", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 40, "y": 192, "content": "+52 55 4821 0093", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#CBD5E1", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 410, "w": 80, "h": 80, "qrFg": "#F8FAFC", "qrBg": "#0B0F1A", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#6366F1", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 90, "y": 190, "content": "nw", "style": {"fontSize": "120px", "fontWeight": "700", "color": "#0B0F1A", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 55, "y": 360, "content": "Ship faster. Scale smarter.", "style": {"fontSize": "13px", "fontWeight": "500", "color": "#E0E7FF", "fontFamily": "'Space Grotesk',sans-serif"}}]}}, {"id": "finance-h", "name": "Finanzas H", "cat": "finance", "orientation": "landscape", "thumbBg": "#0F2A1D", "thumbAccent": "#C6A15B", "thumbText": "#F4F1EA", "front": {"bg": "#0F2A1D", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 540, "h": 58, "style": {"background": "#C6A15B"}}, {"id": "firm", "type": "text", "label": "Empresa", "x": 40, "y": 20, "content": "MERIDIAN CAPITAL", "style": {"fontSize": "16px", "fontWeight": "600", "color": "#0F2A1D", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 160, "content": "Andrés Fortunato", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#F4F1EA", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 196, "content": "Managing Partner", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#C6A15B", "fontFamily": "'Jost',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 40, "y": 250, "content": "andres@meridian.capital", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#D8D2C4", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 430, "y": 175, "w": 80, "h": 80, "qrFg": "#F4F1EA", "qrBg": "#0F2A1D", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0F2A1D", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 205, "y": 110, "content": "M", "style": {"fontSize": "160px", "fontWeight": "600", "color": "#C6A15B", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 262, "content": "Wealth, with conviction.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#D8D2C4", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "finance-v", "name": "Finanzas V", "cat": "finance", "orientation": "portrait", "thumbBg": "#0F2A1D", "thumbAccent": "#C6A15B", "thumbText": "#F4F1EA", "front": {"bg": "#0F2A1D", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 58, "style": {"background": "#C6A15B"}}, {"id": "firm", "type": "text", "label": "Empresa", "x": 36, "y": 20, "content": "MERIDIAN CAPITAL", "style": {"fontSize": "15px", "fontWeight": "600", "color": "#0F2A1D", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 130, "content": "Andrés Fortunato", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#F4F1EA", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 166, "content": "Managing Partner", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#C6A15B", "fontFamily": "'Jost',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 214, "content": "andres@meridian.capital", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#D8D2C4", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 420, "w": 80, "h": 80, "qrFg": "#F4F1EA", "qrBg": "#0F2A1D", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0F2A1D", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 120, "y": 190, "content": "M", "style": {"fontSize": "150px", "fontWeight": "600", "color": "#C6A15B", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 85, "y": 390, "content": "Wealth, with conviction.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#D8D2C4", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "luxury-h", "name": "Lujo Premium H", "cat": "luxury", "orientation": "landscape", "thumbBg": "#111111", "thumbAccent": "#B8956A", "thumbText": "#F5F0E8", "front": {"bg": "#111111", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 124, "content": "Isabella Vidal", "style": {"fontSize": "30px", "fontWeight": "500", "color": "#F5F0E8", "fontFamily": "'Bodoni Moda',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 46, "y": 170, "content": "FOUNDER · ONYX MAISON", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#B8956A", "fontFamily": "'Jost',sans-serif"}}, {"id": "line", "type": "rect", "x": 46, "y": 200, "w": 120, "h": 1, "style": {"background": "#B8956A"}}, {"id": "email", "type": "text", "label": "Email", "x": 46, "y": 222, "content": "isabella@onyx.maison", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#CBC3B5", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 126, "w": 78, "h": 78, "qrFg": "#F5F0E8", "qrBg": "#111111", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#B8956A", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 210, "y": 98, "content": "O", "style": {"fontSize": "170px", "fontWeight": "500", "color": "#111111", "fontFamily": "'Bodoni Moda',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 175, "y": 270, "content": "ONYX MAISON", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#1A1A1A", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "luxury-v", "name": "Lujo Premium V", "cat": "luxury", "orientation": "portrait", "thumbBg": "#111111", "thumbAccent": "#B8956A", "thumbText": "#F5F0E8", "front": {"bg": "#111111", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 90, "content": "Isabella Vidal", "style": {"fontSize": "30px", "fontWeight": "500", "color": "#F5F0E8", "fontFamily": "'Bodoni Moda',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 38, "y": 136, "content": "FOUNDER · ONYX MAISON", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#B8956A", "fontFamily": "'Jost',sans-serif"}}, {"id": "line", "type": "rect", "x": 38, "y": 166, "w": 120, "h": 1, "style": {"background": "#B8956A"}}, {"id": "email", "type": "text", "label": "Email", "x": 38, "y": 188, "content": "isabella@onyx.maison", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#CBC3B5", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 126, "y": 420, "w": 78, "h": 78, "qrFg": "#F5F0E8", "qrBg": "#111111", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#B8956A", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 118, "y": 180, "content": "O", "style": {"fontSize": "160px", "fontWeight": "500", "color": "#111111", "fontFamily": "'Bodoni Moda',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 100, "y": 390, "content": "ONYX MAISON", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#1A1A1A", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "medical-h", "name": "Médico Salud H", "cat": "medical", "orientation": "landscape", "thumbBg": "#F4F9F9", "thumbAccent": "#0E7C7B", "thumbText": "#0F2E2E", "front": {"bg": "#F4F9F9", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#0E7C7B"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 118, "content": "Dra. Valentina Cruz", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#0F2E2E", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 150, "content": "Cardióloga · Céd. Prof. 7 481 220", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#0E7C7B", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 208, "content": "contacto@clinicasolaris.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3F5C5C", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 228, "content": "+52 55 9047 1182", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3F5C5C", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 124, "w": 80, "h": 80, "qrFg": "#0F2E2E", "qrBg": "#F4F9F9", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0E7C7B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 200, "y": 100, "content": "+", "style": {"fontSize": "150px", "fontWeight": "600", "color": "#F4F9F9", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 170, "y": 260, "content": "Clínica Solaris · Tu salud primero", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#CDEAEA", "fontFamily": "'DM Sans',sans-serif"}}]}}, {"id": "medical-v", "name": "Médico Salud V", "cat": "medical", "orientation": "portrait", "thumbBg": "#F4F9F9", "thumbAccent": "#0E7C7B", "thumbText": "#0F2E2E", "front": {"bg": "#F4F9F9", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 6, "style": {"background": "#0E7C7B"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 86, "content": "Dra. Valentina Cruz", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#0F2E2E", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 118, "content": "Cardióloga", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#0E7C7B", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 172, "content": "contacto@clinicasolaris.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3F5C5C", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 36, "y": 194, "content": "+52 55 9047 1182", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3F5C5C", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 420, "w": 80, "h": 80, "qrFg": "#0F2E2E", "qrBg": "#F4F9F9", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#0E7C7B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 130, "y": 190, "content": "+", "style": {"fontSize": "140px", "fontWeight": "600", "color": "#F4F9F9", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 70, "y": 390, "content": "Clínica Solaris · Tu salud primero", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#CDEAEA", "fontFamily": "'DM Sans',sans-serif"}}]}}, {"id": "legal-h", "name": "Legal Despacho H", "cat": "legal", "orientation": "landscape", "thumbBg": "#1A2238", "thumbAccent": "#A68B5B", "thumbText": "#EDEAE2", "front": {"bg": "#1A2238", "elements": [{"id": "firm", "type": "text", "label": "Empresa", "x": 44, "y": 48, "content": "DRACO & CO.", "style": {"fontSize": "15px", "fontWeight": "600", "color": "#A68B5B", "fontFamily": "'Playfair Display',serif"}}, {"id": "line", "type": "rect", "x": 44, "y": 80, "w": 460, "h": 1, "style": {"background": "#3A4660"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 150, "content": "Elena Vargas", "style": {"fontSize": "24px", "fontWeight": "500", "color": "#EDEAE2", "fontFamily": "'Playfair Display',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 188, "content": "Socia · Derecho Corporativo", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#9AA3BC", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 238, "content": "elena@dracolegal.com", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#C5CBD9", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 150, "w": 78, "h": 78, "qrFg": "#EDEAE2", "qrBg": "#1A2238", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#A68B5B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 195, "y": 105, "content": "D&C", "style": {"fontSize": "70px", "fontWeight": "600", "color": "#1A2238", "fontFamily": "'Playfair Display',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 255, "content": "Razón. Rigor. Resultado.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2A3350", "fontFamily": "'Libre Franklin',sans-serif"}}]}}, {"id": "legal-v", "name": "Legal Despacho V", "cat": "legal", "orientation": "portrait", "thumbBg": "#1A2238", "thumbAccent": "#A68B5B", "thumbText": "#EDEAE2", "front": {"bg": "#1A2238", "elements": [{"id": "firm", "type": "text", "label": "Empresa", "x": 36, "y": 48, "content": "DRACO & CO.", "style": {"fontSize": "15px", "fontWeight": "600", "color": "#A68B5B", "fontFamily": "'Playfair Display',serif"}}, {"id": "line", "type": "rect", "x": 36, "y": 80, "w": 258, "h": 1, "style": {"background": "#3A4660"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 140, "content": "Elena Vargas", "style": {"fontSize": "24px", "fontWeight": "500", "color": "#EDEAE2", "fontFamily": "'Playfair Display',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 178, "content": "Socia · Derecho Corporativo", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#9AA3BC", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 228, "content": "elena@dracolegal.com", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#C5CBD9", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "qr", "type": "qr", "x": 126, "y": 424, "w": 78, "h": 78, "qrFg": "#EDEAE2", "qrBg": "#1A2238", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#A68B5B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 95, "y": 210, "content": "D&C", "style": {"fontSize": "64px", "fontWeight": "600", "color": "#1A2238", "fontFamily": "'Playfair Display',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 80, "y": 380, "content": "Razón. Rigor. Resultado.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2A3350", "fontFamily": "'Libre Franklin',sans-serif"}}]}}, {"id": "arch-h", "name": "Arquitectura H", "cat": "arch", "orientation": "landscape", "thumbBg": "#E7E4DD", "thumbAccent": "#2B2B2B", "thumbText": "#1A1A1A", "front": {"bg": "#E7E4DD", "elements": [{"id": "block", "type": "rect", "x": 0, "y": 0, "w": 170, "h": 330, "style": {"background": "#2B2B2B"}}, {"id": "studio", "type": "text", "label": "Estudio", "x": 24, "y": 150, "content": "STUDIO\nVENTO", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#E7E4DD", "fontFamily": "'Archivo',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 210, "y": 130, "content": "Tomás Herrera", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#1A1A1A", "fontFamily": "'Archivo',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 210, "y": 162, "content": "Arquitecto Principal", "style": {"fontSize": "11px", "fontWeight": "500", "color": "#5A5A5A", "fontFamily": "'Archivo',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 210, "y": 214, "content": "tomas@studiovento.com", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3A3A3A", "fontFamily": "'Archivo',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 130, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#E7E4DD", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#2B2B2B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 195, "y": 110, "content": "SV", "style": {"fontSize": "130px", "fontWeight": "700", "color": "#E7E4DD", "fontFamily": "'Archivo',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 160, "y": 262, "content": "Espacio. Luz. Materia.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#A8A8A8", "fontFamily": "'Archivo',sans-serif"}}]}}, {"id": "arch-v", "name": "Arquitectura V", "cat": "arch", "orientation": "portrait", "thumbBg": "#E7E4DD", "thumbAccent": "#2B2B2B", "thumbText": "#1A1A1A", "front": {"bg": "#E7E4DD", "elements": [{"id": "block", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 150, "style": {"background": "#2B2B2B"}}, {"id": "studio", "type": "text", "label": "Estudio", "x": 36, "y": 52, "content": "STUDIO VENTO", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#E7E4DD", "fontFamily": "'Archivo',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 200, "content": "Tomás Herrera", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#1A1A1A", "fontFamily": "'Archivo',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 232, "content": "Arquitecto Principal", "style": {"fontSize": "11px", "fontWeight": "500", "color": "#5A5A5A", "fontFamily": "'Archivo',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 420, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#E7E4DD", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#2B2B2B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 105, "y": 190, "content": "SV", "style": {"fontSize": "120px", "fontWeight": "700", "color": "#E7E4DD", "fontFamily": "'Archivo',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 90, "y": 380, "content": "Espacio. Luz. Materia.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#A8A8A8", "fontFamily": "'Archivo',sans-serif"}}]}}, {"id": "creative-h", "name": "Agencia Creativa H", "cat": "creative", "orientation": "landscape", "thumbBg": "#FFF4E0", "thumbAccent": "#FF4D2E", "thumbText": "#1A1A1A", "front": {"bg": "#FFF4E0", "elements": [{"id": "blob", "type": "rect", "x": 380, "y": -40, "w": 200, "h": 200, "style": {"background": "#FF4D2E", "borderRadius": "100px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 130, "content": "Camila Reyes", "style": {"fontSize": "26px", "fontWeight": "700", "color": "#1A1A1A", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 168, "content": "Creative Director · Kroma Studio", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#FF4D2E", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 40, "y": 224, "content": "camila@kroma.studio", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#444444", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 200, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#FFF4E0", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#FF4D2E", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 150, "y": 110, "content": "KROMA", "style": {"fontSize": "54px", "fontWeight": "700", "color": "#FFF4E0", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 250, "content": "Ideas que no se olvidan.", "style": {"fontSize": "13px", "fontWeight": "500", "color": "#FFE8DF", "fontFamily": "'DM Sans',sans-serif"}}]}}, {"id": "creative-v", "name": "Agencia Creativa V", "cat": "creative", "orientation": "portrait", "thumbBg": "#FFF4E0", "thumbAccent": "#FF4D2E", "thumbText": "#1A1A1A", "front": {"bg": "#FFF4E0", "elements": [{"id": "blob", "type": "rect", "x": 120, "y": -50, "w": 160, "h": 200, "style": {"background": "#FF4D2E", "borderRadius": "100px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 200, "content": "Camila Reyes", "style": {"fontSize": "26px", "fontWeight": "700", "color": "#1A1A1A", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 238, "content": "Creative Director", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#FF4D2E", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 290, "content": "camila@kroma.studio", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#444444", "fontFamily": "'DM Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 420, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#FFF4E0", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#FF4D2E", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 40, "y": 200, "content": "KROMA", "style": {"fontSize": "48px", "fontWeight": "700", "color": "#FFF4E0", "fontFamily": "'Bricolage Grotesque',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 55, "y": 380, "content": "Ideas que no se olvidan.", "style": {"fontSize": "13px", "fontWeight": "500", "color": "#FFE8DF", "fontFamily": "'DM Sans',sans-serif"}}]}}, {"id": "realestate-h", "name": "Bienes Raíces H", "cat": "realestate", "orientation": "landscape", "thumbBg": "#F7F5F0", "thumbAccent": "#1F3D2B", "thumbText": "#1A1A1A", "front": {"bg": "#F7F5F0", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 270, "w": 540, "h": 60, "style": {"background": "#1F3D2B"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 110, "content": "Nicolás Pardo", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#1A1A1A", "fontFamily": "'Fraunces',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 146, "content": "Asesor Inmobiliario · Velora", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#1F3D2B", "fontFamily": "'Manrope',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 290, "content": "nicolas@velora.io", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#DCE6DC", "fontFamily": "'Manrope',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 120, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#F7F5F0", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1F3D2B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 205, "y": 108, "content": "V", "style": {"fontSize": "150px", "fontWeight": "600", "color": "#F7F5F0", "fontFamily": "'Fraunces',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 262, "content": "Encuentra tu lugar en el mundo.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#BFD0BF", "fontFamily": "'Manrope',sans-serif"}}]}}, {"id": "realestate-v", "name": "Bienes Raíces V", "cat": "realestate", "orientation": "portrait", "thumbBg": "#F7F5F0", "thumbAccent": "#1F3D2B", "thumbText": "#1A1A1A", "front": {"bg": "#F7F5F0", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 70, "style": {"background": "#1F3D2B"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 36, "y": 26, "content": "VELORA", "style": {"fontSize": "18px", "fontWeight": "600", "color": "#F7F5F0", "fontFamily": "'Fraunces',serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 130, "content": "Nicolás Pardo", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#1A1A1A", "fontFamily": "'Fraunces',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 166, "content": "Asesor Inmobiliario", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#1F3D2B", "fontFamily": "'Manrope',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 216, "content": "nicolas@velora.io", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#444444", "fontFamily": "'Manrope',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#1A1A1A", "qrBg": "#F7F5F0", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1F3D2B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 120, "y": 190, "content": "V", "style": {"fontSize": "150px", "fontWeight": "600", "color": "#F7F5F0", "fontFamily": "'Fraunces',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 50, "y": 390, "content": "Encuentra tu lugar en el mundo.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#BFD0BF", "fontFamily": "'Manrope',sans-serif"}}]}}, {"id": "minimal-h", "name": "Minimal H", "cat": "minimal", "orientation": "landscape", "thumbBg": "#FFFFFF", "thumbAccent": "#1D1D1F", "thumbText": "#1D1D1F", "front": {"bg": "#FFFFFF", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 140, "content": "Mateo Solís", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#1D1D1F", "fontFamily": "'Inter',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 172, "content": "Product Designer", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#86868B", "fontFamily": "'Inter',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 210, "content": "mateo@mirra.design", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#1D1D1F", "fontFamily": "'Inter',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 126, "w": 78, "h": 78, "qrFg": "#1D1D1F", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1D1D1F", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 222, "y": 120, "content": "m", "style": {"fontSize": "130px", "fontWeight": "500", "color": "#FFFFFF", "fontFamily": "'Inter',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 200, "y": 256, "content": "mirra", "style": {"fontSize": "13px", "fontWeight": "400", "color": "#86868B", "fontFamily": "'Inter',sans-serif"}}]}}, {"id": "minimal-v", "name": "Minimal V", "cat": "minimal", "orientation": "portrait", "thumbBg": "#FFFFFF", "thumbAccent": "#1D1D1F", "thumbText": "#1D1D1F", "front": {"bg": "#FFFFFF", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 96, "content": "Mateo Solís", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#1D1D1F", "fontFamily": "'Inter',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 128, "content": "Product Designer", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#86868B", "fontFamily": "'Inter',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 170, "content": "mateo@mirra.design", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#1D1D1F", "fontFamily": "'Inter',sans-serif"}}, {"id": "qr", "type": "qr", "x": 126, "y": 424, "w": 78, "h": 78, "qrFg": "#1D1D1F", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1D1D1F", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 132, "y": 196, "content": "m", "style": {"fontSize": "130px", "fontWeight": "500", "color": "#FFFFFF", "fontFamily": "'Inter',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 135, "y": 380, "content": "mirra", "style": {"fontSize": "13px", "fontWeight": "400", "color": "#86868B", "fontFamily": "'Inter',sans-serif"}}]}}, {"id": "bold-h", "name": "Bold Lifestyle H", "cat": "bold", "orientation": "landscape", "thumbBg": "#0A0A0A", "thumbAccent": "#E6FF3A", "thumbText": "#FFFFFF", "front": {"bg": "#0A0A0A", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 80, "content": "LUCIANA\nFIERRO", "style": {"fontSize": "40px", "fontWeight": "700", "color": "#E6FF3A", "fontFamily": "'Anton',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 42, "y": 224, "content": "DJ · PRODUCER", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#FFFFFF", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 42, "y": 248, "content": "bookings@astralis.co", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#9A9A9A", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 130, "w": 80, "h": 80, "qrFg": "#E6FF3A", "qrBg": "#0A0A0A", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#E6FF3A", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 120, "y": 100, "content": "LF", "style": {"fontSize": "160px", "fontWeight": "700", "color": "#0A0A0A", "fontFamily": "'Anton',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 160, "y": 268, "content": "TURN IT UP.", "style": {"fontSize": "14px", "fontWeight": "400", "color": "#0A0A0A", "fontFamily": "'Space Grotesk',sans-serif"}}]}}, {"id": "bold-v", "name": "Bold Lifestyle V", "cat": "bold", "orientation": "portrait", "thumbBg": "#0A0A0A", "thumbAccent": "#E6FF3A", "thumbText": "#FFFFFF", "front": {"bg": "#0A0A0A", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 80, "content": "LUCIANA\nFIERRO", "style": {"fontSize": "40px", "fontWeight": "700", "color": "#E6FF3A", "fontFamily": "'Anton',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 38, "y": 230, "content": "DJ · PRODUCER", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#FFFFFF", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 38, "y": 254, "content": "bookings@astralis.co", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#9A9A9A", "fontFamily": "'Space Grotesk',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#E6FF3A", "qrBg": "#0A0A0A", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#E6FF3A", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 80, "y": 200, "content": "LF", "style": {"fontSize": "150px", "fontWeight": "700", "color": "#0A0A0A", "fontFamily": "'Anton',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 110, "y": 400, "content": "TURN IT UP.", "style": {"fontSize": "14px", "fontWeight": "400", "color": "#0A0A0A", "fontFamily": "'Space Grotesk',sans-serif"}}]}}, {"id": "consulting-h", "name": "Consultora H", "cat": "consulting", "orientation": "landscape", "thumbBg": "#10243E", "thumbAccent": "#3E92CC", "thumbText": "#F0F4F8", "front": {"bg": "#10243E", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 6, "h": 330, "style": {"background": "#3E92CC"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 120, "content": "Andrés Fortunato", "style": {"fontSize": "23px", "fontWeight": "600", "color": "#F0F4F8", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 154, "content": "Strategy Consultant · Aurelis Group", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#3E92CC", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 210, "content": "andres@aurelis.group", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B6C4D6", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 230, "content": "+52 81 3320 7745", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B6C4D6", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 125, "w": 80, "h": 80, "qrFg": "#F0F4F8", "qrBg": "#10243E", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#3E92CC", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 200, "y": 108, "content": "A", "style": {"fontSize": "150px", "fontWeight": "700", "color": "#10243E", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 262, "content": "Claridad que mueve negocios.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#D6E6F2", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}]}}, {"id": "consulting-v", "name": "Consultora V", "cat": "consulting", "orientation": "portrait", "thumbBg": "#10243E", "thumbAccent": "#3E92CC", "thumbText": "#F0F4F8", "front": {"bg": "#10243E", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 6, "style": {"background": "#3E92CC"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 84, "content": "Andrés Fortunato", "style": {"fontSize": "23px", "fontWeight": "600", "color": "#F0F4F8", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 118, "content": "Strategy Consultant", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#3E92CC", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 172, "content": "andres@aurelis.group", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B6C4D6", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 36, "y": 194, "content": "+52 81 3320 7745", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B6C4D6", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#F0F4F8", "qrBg": "#10243E", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#3E92CC", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 118, "y": 190, "content": "A", "style": {"fontSize": "150px", "fontWeight": "700", "color": "#10243E", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 55, "y": 390, "content": "Claridad que mueve negocios.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#D6E6F2", "fontFamily": "'Plus Jakarta Sans',sans-serif"}}]}}, {"id": "academia-h", "name": "Academia H", "cat": "academia", "orientation": "landscape", "thumbBg": "#FBF8F1", "thumbAccent": "#7C2D12", "thumbText": "#2A1A12", "front": {"bg": "#FBF8F1", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 110, "content": "Dr. Mateo Solís", "style": {"fontSize": "24px", "fontWeight": "500", "color": "#2A1A12", "fontFamily": "'EB Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 146, "content": "Matemático · Teoría de Grafos", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#7C2D12", "fontFamily": "'EB Garamond',serif"}}, {"id": "affil", "type": "text", "label": "Afiliación", "x": 44, "y": 172, "content": "Instituto de Ciencias · Templo", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#6B5A50", "fontFamily": "'EB Garamond',serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 222, "content": "m.solis@templo.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3A2A20", "fontFamily": "'EB Garamond',serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 124, "w": 80, "h": 80, "qrFg": "#2A1A12", "qrBg": "#FBF8F1", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#7C2D12", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 215, "y": 104, "content": "∑", "style": {"fontSize": "150px", "fontWeight": "500", "color": "#FBF8F1", "fontFamily": "'EB Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 160, "y": 258, "content": "Rigor antes que respuesta.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#E8D5CC", "fontFamily": "'EB Garamond',serif"}}]}}, {"id": "academia-v", "name": "Academia V", "cat": "academia", "orientation": "portrait", "thumbBg": "#FBF8F1", "thumbAccent": "#7C2D12", "thumbText": "#2A1A12", "front": {"bg": "#FBF8F1", "elements": [{"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 92, "content": "Dr. Mateo Solís", "style": {"fontSize": "24px", "fontWeight": "500", "color": "#2A1A12", "fontFamily": "'EB Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 128, "content": "Matemático · Teoría de Grafos", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#7C2D12", "fontFamily": "'EB Garamond',serif"}}, {"id": "affil", "type": "text", "label": "Afiliación", "x": 36, "y": 154, "content": "Instituto de Ciencias · Templo", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#6B5A50", "fontFamily": "'EB Garamond',serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 206, "content": "m.solis@templo.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#3A2A20", "fontFamily": "'EB Garamond',serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#2A1A12", "qrBg": "#FBF8F1", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#7C2D12", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 120, "y": 185, "content": "∑", "style": {"fontSize": "150px", "fontWeight": "500", "color": "#FBF8F1", "fontFamily": "'EB Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 70, "y": 390, "content": "Rigor antes que respuesta.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#E8D5CC", "fontFamily": "'EB Garamond',serif"}}]}}, {"id": "resto-h", "name": "Gastronomía H", "cat": "resto", "orientation": "landscape", "thumbBg": "#2A0E0E", "thumbAccent": "#E0A458", "thumbText": "#F5E9DA", "front": {"bg": "#2A0E0E", "elements": [{"id": "brand", "type": "text", "label": "Marca", "x": 44, "y": 60, "content": "BRUMA", "style": {"fontSize": "26px", "fontWeight": "500", "color": "#E0A458", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "sub", "type": "text", "label": "Subtítulo", "x": 46, "y": 98, "content": "COCINA DE AUTOR", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#C9A98A", "fontFamily": "'Jost',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 188, "content": "Tomás Herrera", "style": {"fontSize": "18px", "fontWeight": "500", "color": "#F5E9DA", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 218, "content": "Chef Ejecutivo · reservas@bruma.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#C9A98A", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 188, "w": 80, "h": 80, "qrFg": "#F5E9DA", "qrBg": "#2A0E0E", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#E0A458", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 205, "y": 110, "content": "B", "style": {"fontSize": "160px", "fontWeight": "500", "color": "#2A0E0E", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 165, "y": 265, "content": "Sabor que se recuerda.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#5A2A1A", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "resto-v", "name": "Gastronomía V", "cat": "resto", "orientation": "portrait", "thumbBg": "#2A0E0E", "thumbAccent": "#E0A458", "thumbText": "#F5E9DA", "front": {"bg": "#2A0E0E", "elements": [{"id": "brand", "type": "text", "label": "Marca", "x": 36, "y": 70, "content": "BRUMA", "style": {"fontSize": "30px", "fontWeight": "500", "color": "#E0A458", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "sub", "type": "text", "label": "Subtítulo", "x": 38, "y": 114, "content": "COCINA DE AUTOR", "style": {"fontSize": "10px", "fontWeight": "400", "color": "#C9A98A", "fontFamily": "'Jost',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 210, "content": "Tomás Herrera", "style": {"fontSize": "18px", "fontWeight": "500", "color": "#F5E9DA", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 240, "content": "Chef Ejecutivo", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#C9A98A", "fontFamily": "'Jost',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#F5E9DA", "qrBg": "#2A0E0E", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#E0A458", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 118, "y": 190, "content": "B", "style": {"fontSize": "160px", "fontWeight": "500", "color": "#2A0E0E", "fontFamily": "'Cormorant Garamond',serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 80, "y": 392, "content": "Sabor que se recuerda.", "style": {"fontSize": "12px", "fontWeight": "400", "color": "#5A2A1A", "fontFamily": "'Jost',sans-serif"}}]}}, {"id": "sales-h", "name": "Ventas Comercial H", "cat": "sales", "orientation": "landscape", "thumbBg": "#FFFFFF", "thumbAccent": "#2563EB", "thumbText": "#0F172A", "front": {"bg": "#FFFFFF", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 540, "h": 70, "style": {"background": "#2563EB"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 40, "y": 24, "content": "NEXFIX", "style": {"fontSize": "18px", "fontWeight": "700", "color": "#FFFFFF", "fontFamily": "'Figtree',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 130, "content": "Sofía Mendoza", "style": {"fontSize": "23px", "fontWeight": "700", "color": "#0F172A", "fontFamily": "'Figtree',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 164, "content": "Ejecutiva de Cuentas", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2563EB", "fontFamily": "'Figtree',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 40, "y": 214, "content": "+52 55 1209 8834 · sofia@nexfix.mx", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#475569", "fontFamily": "'Figtree',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 125, "w": 80, "h": 80, "qrFg": "#0F172A", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#2563EB", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 190, "y": 110, "content": "NX", "style": {"fontSize": "120px", "fontWeight": "700", "color": "#FFFFFF", "fontFamily": "'Figtree',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 150, "y": 258, "content": "Soluciones que cierran tratos.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#C7D7FE", "fontFamily": "'Figtree',sans-serif"}}]}}, {"id": "sales-v", "name": "Ventas Comercial V", "cat": "sales", "orientation": "portrait", "thumbBg": "#FFFFFF", "thumbAccent": "#2563EB", "thumbText": "#0F172A", "front": {"bg": "#FFFFFF", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 80, "style": {"background": "#2563EB"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 36, "y": 30, "content": "NEXFIX", "style": {"fontSize": "18px", "fontWeight": "700", "color": "#FFFFFF", "fontFamily": "'Figtree',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 140, "content": "Sofía Mendoza", "style": {"fontSize": "23px", "fontWeight": "700", "color": "#0F172A", "fontFamily": "'Figtree',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 174, "content": "Ejecutiva de Cuentas", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2563EB", "fontFamily": "'Figtree',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 36, "y": 224, "content": "+52 55 1209 8834", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#475569", "fontFamily": "'Figtree',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#0F172A", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#2563EB", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 95, "y": 195, "content": "NX", "style": {"fontSize": "120px", "fontWeight": "700", "color": "#FFFFFF", "fontFamily": "'Figtree',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 50, "y": 390, "content": "Soluciones que cierran tratos.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#C7D7FE", "fontFamily": "'Figtree',sans-serif"}}]}}, {"id": "techserv-h", "name": "Servicios Técnicos H", "cat": "techserv", "orientation": "landscape", "thumbBg": "#15202B", "thumbAccent": "#F59E0B", "thumbText": "#F1F5F9", "front": {"bg": "#15202B", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 540, "h": 64, "style": {"background": "#F59E0B"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 40, "y": 22, "content": "NEXUS · INSTALACIONES", "style": {"fontSize": "16px", "fontWeight": "700", "color": "#15202B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 140, "content": "Mateo Solís", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#F1F5F9", "fontFamily": "'Archivo',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 172, "content": "Técnico Eléctrico Certificado", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#F59E0B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 40, "y": 222, "content": "+52 55 7741 0028 · 24/7", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#CBD5E1", "fontFamily": "'Archivo',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 130, "w": 80, "h": 80, "qrFg": "#F1F5F9", "qrBg": "#15202B", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#F59E0B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 205, "y": 104, "content": "N", "style": {"fontSize": "150px", "fontWeight": "700", "color": "#15202B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 140, "y": 258, "content": "Lo arreglamos bien, a la primera.", "style": {"fontSize": "12px", "fontWeight": "600", "color": "#3A2A08", "fontFamily": "'Archivo',sans-serif"}}]}}, {"id": "techserv-v", "name": "Servicios Técnicos V", "cat": "techserv", "orientation": "portrait", "thumbBg": "#15202B", "thumbAccent": "#F59E0B", "thumbText": "#F1F5F9", "front": {"bg": "#15202B", "elements": [{"id": "band", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 72, "style": {"background": "#F59E0B"}}, {"id": "brand", "type": "text", "label": "Marca", "x": 36, "y": 28, "content": "NEXUS", "style": {"fontSize": "18px", "fontWeight": "700", "color": "#15202B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 140, "content": "Mateo Solís", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#F1F5F9", "fontFamily": "'Archivo',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 172, "content": "Técnico Eléctrico Certificado", "style": {"fontSize": "11px", "fontWeight": "500", "color": "#F59E0B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 36, "y": 222, "content": "+52 55 7741 0028 · 24/7", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#CBD5E1", "fontFamily": "'Archivo',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#F1F5F9", "qrBg": "#15202B", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#F59E0B", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 120, "y": 185, "content": "N", "style": {"fontSize": "150px", "fontWeight": "700", "color": "#15202B", "fontFamily": "'Archivo',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 50, "y": 392, "content": "Lo arreglamos bien, a la primera.", "style": {"fontSize": "12px", "fontWeight": "600", "color": "#3A2A08", "fontFamily": "'Archivo',sans-serif"}}]}}, {"id": "coaching-h", "name": "RH Coaching H", "cat": "coaching", "orientation": "landscape", "thumbBg": "#FAF5F2", "thumbAccent": "#C2410C", "thumbText": "#2D1A12", "front": {"bg": "#FAF5F2", "elements": [{"id": "dot", "type": "rect", "x": 40, "y": 52, "w": 26, "h": 26, "style": {"background": "#C2410C", "borderRadius": "13px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 130, "content": "Valentina Cruz", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#2D1A12", "fontFamily": "'Sora',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 164, "content": "Coach Ejecutiva & Talento", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#C2410C", "fontFamily": "'Sora',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 216, "content": "valentina@lumen.coach", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#5A463C", "fontFamily": "'Sora',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 126, "w": 80, "h": 80, "qrFg": "#2D1A12", "qrBg": "#FAF5F2", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#C2410C", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 150, "y": 112, "content": "Lúmen", "style": {"fontSize": "58px", "fontWeight": "600", "color": "#FAF5F2", "fontFamily": "'Sora',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 140, "y": 252, "content": "Tu mejor versión, en acción.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#F8D8C8", "fontFamily": "'Sora',sans-serif"}}]}}, {"id": "coaching-v", "name": "RH Coaching V", "cat": "coaching", "orientation": "portrait", "thumbBg": "#FAF5F2", "thumbAccent": "#C2410C", "thumbText": "#2D1A12", "front": {"bg": "#FAF5F2", "elements": [{"id": "dot", "type": "rect", "x": 36, "y": 52, "w": 26, "h": 26, "style": {"background": "#C2410C", "borderRadius": "13px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 120, "content": "Valentina Cruz", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#2D1A12", "fontFamily": "'Sora',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 154, "content": "Coach Ejecutiva & Talento", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#C2410C", "fontFamily": "'Sora',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 206, "content": "valentina@lumen.coach", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#5A463C", "fontFamily": "'Sora',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#2D1A12", "qrBg": "#FAF5F2", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#C2410C", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 70, "y": 210, "content": "Lúmen", "style": {"fontSize": "54px", "fontWeight": "600", "color": "#FAF5F2", "fontFamily": "'Sora',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 55, "y": 380, "content": "Tu mejor versión, en acción.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#F8D8C8", "fontFamily": "'Sora',sans-serif"}}]}}, {"id": "ai-h", "name": "IA Emergente H", "cat": "ai", "orientation": "landscape", "thumbBg": "#08070D", "thumbAccent": "#A78BFA", "thumbText": "#EDE9FE", "front": {"bg": "#08070D", "elements": [{"id": "glow", "type": "rect", "x": 360, "y": -60, "w": 240, "h": 240, "style": {"background": "#A78BFA", "borderRadius": "120px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 40, "y": 124, "content": "Nicolás Pardo", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#EDE9FE", "fontFamily": "'Sora',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 40, "y": 158, "content": "Founder & ML Lead · Clavis AI", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#A78BFA", "fontFamily": "'Sora',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 40, "y": 214, "content": "nicolas@clavis.ai", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B8B2CC", "fontFamily": "'Sora',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 210, "w": 80, "h": 80, "qrFg": "#EDE9FE", "qrBg": "#08070D", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#A78BFA", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 150, "y": 108, "content": "clavis", "style": {"fontSize": "50px", "fontWeight": "600", "color": "#08070D", "fontFamily": "'Sora',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 140, "y": 250, "content": "Inteligencia con intención.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2A1A4A", "fontFamily": "'Sora',sans-serif"}}]}}, {"id": "ai-v", "name": "IA Emergente V", "cat": "ai", "orientation": "portrait", "thumbBg": "#08070D", "thumbAccent": "#A78BFA", "thumbText": "#EDE9FE", "front": {"bg": "#08070D", "elements": [{"id": "glow", "type": "rect", "x": 100, "y": -70, "w": 200, "h": 240, "style": {"background": "#A78BFA", "borderRadius": "120px"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 210, "content": "Nicolás Pardo", "style": {"fontSize": "24px", "fontWeight": "600", "color": "#EDE9FE", "fontFamily": "'Sora',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 244, "content": "Founder & ML Lead · Clavis AI", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#A78BFA", "fontFamily": "'Sora',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 296, "content": "nicolas@clavis.ai", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#B8B2CC", "fontFamily": "'Sora',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#EDE9FE", "qrBg": "#08070D", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#A78BFA", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 60, "y": 215, "content": "clavis", "style": {"fontSize": "52px", "fontWeight": "600", "color": "#08070D", "fontFamily": "'Sora',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 60, "y": 380, "content": "Inteligencia con intención.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#2A1A4A", "fontFamily": "'Sora',sans-serif"}}]}}, {"id": "corporate-h", "name": "Corporativo H", "cat": "corporate", "orientation": "landscape", "thumbBg": "#FFFFFF", "thumbAccent": "#1E3A5F", "thumbText": "#1A2533", "front": {"bg": "#FFFFFF", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 540, "h": 8, "style": {"background": "#1E3A5F"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 44, "y": 118, "content": "Andrés Fortunato", "style": {"fontSize": "23px", "fontWeight": "600", "color": "#1A2533", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 44, "y": 152, "content": "Director General · Solaris Corp", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#1E3A5F", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 44, "y": 206, "content": "a.fortunato@solaris.com", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#52606D", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 44, "y": 226, "content": "+52 55 4400 1290", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#52606D", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "qr", "type": "qr", "x": 432, "y": 124, "w": 80, "h": 80, "qrFg": "#1A2533", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1E3A5F", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 195, "y": 112, "content": "SC", "style": {"fontSize": "120px", "fontWeight": "600", "color": "#FFFFFF", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 160, "y": 258, "content": "Solidez desde 1998.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#A9BCD0", "fontFamily": "'Libre Franklin',sans-serif"}}]}}, {"id": "corporate-v", "name": "Corporativo V", "cat": "corporate", "orientation": "portrait", "thumbBg": "#FFFFFF", "thumbAccent": "#1E3A5F", "thumbText": "#1A2533", "front": {"bg": "#FFFFFF", "elements": [{"id": "bar", "type": "rect", "x": 0, "y": 0, "w": 330, "h": 8, "style": {"background": "#1E3A5F"}}, {"id": "name", "type": "text", "label": "Nombre", "x": 36, "y": 92, "content": "Andrés Fortunato", "style": {"fontSize": "22px", "fontWeight": "600", "color": "#1A2533", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "role", "type": "text", "label": "Cargo", "x": 36, "y": 126, "content": "Director General · Solaris Corp", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#1E3A5F", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "email", "type": "text", "label": "Email", "x": 36, "y": 180, "content": "a.fortunato@solaris.com", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#52606D", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "phone", "type": "text", "label": "Teléfono", "x": 36, "y": 202, "content": "+52 55 4400 1290", "style": {"fontSize": "11px", "fontWeight": "400", "color": "#52606D", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "qr", "type": "qr", "x": 125, "y": 424, "w": 80, "h": 80, "qrFg": "#1A2533", "qrBg": "#FFFFFF", "defaultUrl": "https://velora.io"}]}, "back": {"bg": "#1E3A5F", "elements": [{"id": "mono", "type": "text", "label": "Monograma", "x": 95, "y": 195, "content": "SC", "style": {"fontSize": "120px", "fontWeight": "600", "color": "#FFFFFF", "fontFamily": "'Libre Franklin',sans-serif"}}, {"id": "tag", "type": "text", "label": "Tagline", "x": 85, "y": 380, "content": "Solidez desde 1998.", "style": {"fontSize": "12px", "fontWeight": "500", "color": "#A9BCD0", "fontFamily": "'Libre Franklin',sans-serif"}}]}}];
+
+const TEMPLATES_ALL = [...TEMPLATES_BASIC, ...TEMPLATES_PREMIUM];
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2a — GALERÍA
+══════════════════════════════════════════════════════════ */
+
+const GAL_CATS = [
+  {id:'gris',       label:'Diseños Grises'},
+  {id:'blanco',     label:'Diseños Blancos'},
+  {id:'negro',      label:'Diseños Negros'},
+  {id:'tech',       label:'⚡ Tech & SaaS'},
+  {id:'finance',    label:'💰 Finanzas'},
+  {id:'luxury',     label:'👑 Lujo & Premium'},
+  {id:'medical',    label:'🏥 Médico & Salud'},
+  {id:'legal',      label:'⚖ Legal & Despachos'},
+  {id:'arch',       label:'🏛 Arquitectura'},
+  {id:'creative',   label:'🎨 Agencia Creativa'},
+  {id:'realestate', label:'🏗 Bienes Raíces'},
+  {id:'minimal',    label:'⬜ Minimalismo'},
+  {id:'bold',       label:'🔥 Bold & Lifestyle'},
+  {id:'consulting', label:'📊 Consultoría'},
+  {id:'academia',   label:'🎓 Academia & Ciencias'},
+  {id:'resto',      label:'🍽 Gastronomía'},
+  {id:'sales',      label:'💼 Ventas'},
+  {id:'techserv',   label:'🔧 Servicios Técnicos'},
+  {id:'coaching',   label:'🧠 RH & Coaching'},
+  {id:'ai',         label:'🤖 IA & Tecnología'},
+  {id:'corporate',  label:'🏢 Corporativo'},
+];
+
+function renderGallery() {
+  const container = document.getElementById('galleryPanel');
+  container.innerHTML = '';
+
+  GAL_CATS.forEach(cat => {
+    const templates = TEMPLATES_ALL.filter(t => t.cat === cat.id);
+    if (!templates.length) return;
+
+    const sec = document.createElement('div');
+    sec.className = 'gal-section';
+
+    /* Header con toggle */
+    const hdr = document.createElement('div');
+    hdr.className = 'gal-header';
+    hdr.innerHTML = `<span>${cat.label}</span><span class="gal-arrow">▶</span>`;
+    hdr.onclick = () => {
+      const body = sec.querySelector('.gal-body');
+      const arrow = hdr.querySelector('.gal-arrow');
+      const isOpen = body.classList.toggle('open');
+      arrow.textContent = isOpen ? '▼' : '▶';
+    };
+
+    /* Body con thumbnails */
+    const body = document.createElement('div');
+    body.className = 'gal-body';
+
+    templates.forEach(tmpl => {
+      const thumb = document.createElement('div');
+      thumb.className = 'tmpl-thumb';
+      thumb.id = 'thumb-' + tmpl.id;
+      thumb.title = tmpl.name;
+
+      const isPortrait = tmpl.orientation === 'portrait';
+      const mini = document.createElement('div');
+      mini.className = isPortrait ? 'tmpl-mini tmpl-mini-v' : 'tmpl-mini';
+      mini.style.background = tmpl.thumbBg || '#fff';
+
+      /* Accent bar */
+      const bar = document.createElement('div');
+      bar.style.cssText = `position:absolute;left:0;top:0;bottom:0;width:4px;background:${tmpl.thumbAccent || '#3B82F6'}`;
+      mini.appendChild(bar);
+
+      /* Name label */
+      const lbl = document.createElement('div');
+      lbl.className = 'tmpl-name';
+      lbl.textContent = tmpl.name;
+      mini.appendChild(lbl);
+
+      thumb.appendChild(mini);
+      thumb.onclick = () => loadTemplate(tmpl.id);
+      body.appendChild(thumb);
+    });
+
+    sec.appendChild(hdr);
+    sec.appendChild(body);
+    container.appendChild(sec);
+  });
+}
+
+function updateGallerySelection(id) {
+  document.querySelectorAll('.tmpl-thumb').forEach(el => {
+    el.classList.toggle('active', el.id === 'thumb-' + id);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2b — ORIENTACIÓN Y CANVAS
+══════════════════════════════════════════════════════════ */
+
+function sizeCanvases() {
+  const W = cw(), H = ch();
+  ['canvasFront','canvasBack'].forEach(id => {
+    const c = document.getElementById(id);
+    c.style.width  = W + 'px';
+    c.style.height = H + 'px';
+  });
+  /* El canvas-stage también necesita tamaño para que el viewport lo envuelva */
+  document.getElementById('canvasStage').style.width  = W + 'px';
+  document.getElementById('canvasStage').style.height = H + 'px';
+}
+
+function updateOrientBtn() {
+  const btn = document.getElementById('btnOrient');
+  const isP = STATE.orientation === 'portrait';
+  btn.textContent = isP ? '↕ V' : '⇔ H';
+  btn.title = isP ? 'Modo vertical (clic para horizontal)' : 'Modo horizontal (clic para vertical)';
+  const badge = document.getElementById('mobOrientBadge');
+  if (badge) badge.textContent = isP ? 'V' : 'H';
+}
+
+function toggleOrientation() {
+  const next = STATE.orientation === 'landscape' ? 'portrait' : 'landscape';
+  /* Buscar template pareado en la misma categoría con la orientación opuesta */
+  const current = TEMPLATES_ALL.find(t => t.id === STATE.templateId);
+  if (current) {
+    const suffix  = STATE.templateId.endsWith('-h') ? '-v'
+                  : STATE.templateId.endsWith('-v') ? '-h'
+                  : null;
+    if (suffix) {
+      const pairedId = STATE.templateId.slice(0, -2) + suffix;
+      const paired = TEMPLATES_ALL.find(t => t.id === pairedId);
+      if (paired) { loadTemplate(pairedId); return; }
+    }
+  }
+  /* Sin pareja (plantillas básicas): cambiar tamaño + REMAP proporcional
+     de todos los elementos para que nada quede fuera del nuevo canvas. */
+  const oldW = cw(), oldH = ch();
+  STATE.orientation = next;
+  const newW = cw(), newH = ch();
+
+  remapAllElements(oldW, oldH, newW, newH);
+
+  updateOrientBtn();
+  sizeCanvases();
+  zoomFit();
+  updateCanvasLabel();
+}
+
+/* Reposiciona y reescala todos los elementos de ambas caras
+   proporcionalmente al cambiar el tamaño del canvas.
+   - QR: factor uniforme (se mantiene cuadrado)
+   - Barras de borde completo: se extienden al nuevo tamaño
+   - Texto: escala posición pero NO el fontSize (legibilidad) */
+function remapAllElements(oldW, oldH, newW, newH) {
+  const sx = newW / oldW;
+  const sy = newH / oldH;
+  const sMin = Math.min(sx, sy);
+
+  ['canvasFront','canvasBack'].forEach(cid => {
+    const canvas = document.getElementById(cid);
+    canvas.querySelectorAll('.el').forEach(el => {
+      const type = el.dataset.type;
+      let x = parseFloat(el.style.left)   || 0;
+      let y = parseFloat(el.style.top)    || 0;
+      let w = parseFloat(el.style.width)  || el.offsetWidth;
+      let h = parseFloat(el.style.height) || el.offsetHeight;
+
+      /* ── Barras / líneas de borde completo: re-extender ── */
+      const isVBar = type === 'rect' && w <= 12 && h >= oldH * 0.85; /* barra vertical */
+      const isHBar = type === 'rect' && h <= 12 && w >= oldW * 0.85; /* barra horizontal */
+      const isPanel = el.dataset.id === 'panel';
+
+      if (isVBar) {
+        /* barra vertical: x escala, altura = nuevo alto completo */
+        el.style.left   = Math.round(x * sx) + 'px';
+        el.style.top    = '0px';
+        el.style.height = newH + 'px';
+        return;
+      }
+      if (isHBar) {
+        el.style.top   = Math.round(y * sy) + 'px';
+        el.style.left  = '0px';
+        el.style.width = newW + 'px';
+        return;
+      }
+      if (isPanel) {
+        /* panel lateral del QR: reescala todo proporcional */
+        el.style.left   = Math.round(x * sx) + 'px';
+        el.style.top    = Math.round(y * sy) + 'px';
+        el.style.width  = Math.round(w * sx) + 'px';
+        el.style.height = Math.round(h * sy) + 'px';
+        return;
+      }
+
+      /* ── QR: cuadrado, factor uniforme, centro preservado ── */
+      if (type === 'qr') {
+        const cx = (x + w/2) * sx;  /* centro reescalado */
+        const cy = (y + h/2) * sy;
+        const nw = w * sMin;        /* tamaño uniforme → sigue cuadrado */
+        let nx = cx - nw/2;
+        let ny = cy - nw/2;
+        /* clamp dentro del canvas con 8px de margen */
+        nx = Math.max(8, Math.min(nx, newW - nw - 8));
+        ny = Math.max(8, Math.min(ny, newH - nw - 8));
+        el.style.left   = Math.round(nx) + 'px';
+        el.style.top    = Math.round(ny) + 'px';
+        el.style.width  = Math.round(nw) + 'px';
+        el.style.height = Math.round(nw) + 'px';
+        /* Regenerar el QR para que la imagen se ajuste al nuevo tamaño */
+        if (el.dataset.qrUrl) genQRInEl(el, el.dataset.qrUrl, el.dataset.qrFg, el.dataset.qrBg);
+        return;
+      }
+
+      /* ── Logo: factor uniforme (no deformar) ── */
+      if (type === 'logo') {
+        el.style.left   = Math.round(x * sx) + 'px';
+        el.style.top    = Math.round(y * sy) + 'px';
+        el.style.width  = Math.round(w * sMin) + 'px';
+        el.style.height = Math.round(h * sMin) + 'px';
+        return;
+      }
+
+      /* ── Texto: posición escala, ancho escala, fontSize intacto ── */
+      let nx = x * sx;
+      let ny = y * sy;
+      /* Si tiene width explícito (texto con w del template), reescalar */
+      if (el.style.width) el.style.width = Math.round(w * sx) + 'px';
+      /* Clamp para que no se salga: máx (newW - anchoVisible) */
+      const visW = el.offsetWidth;
+      const visH = el.offsetHeight;
+      nx = Math.max(0, Math.min(nx, newW - Math.min(visW, newW)));
+      ny = Math.max(0, Math.min(ny, newH - Math.min(visH, newH)));
+      el.style.left = Math.round(nx) + 'px';
+      el.style.top  = Math.round(ny) + 'px';
+    });
+  });
+  scheduleSave();
+}
+
+function updateCanvasLabel() {
+  const face = STATE.face === 'front' ? 'FRENTE' : 'REVERSO';
+  const dims = STATE.orientation === 'portrait' ? '55×90 mm · V' : '90×55 mm · H';
+  document.getElementById('canvasLabel').textContent = `${face} · ${dims} · 350 DPI`;
+  document.getElementById('sbFace').textContent = STATE.face === 'front' ? 'FRENTE' : 'REVERSO';
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2c — CARGAR PLANTILLA
+══════════════════════════════════════════════════════════ */
+
+function loadTemplate(id) {
+  const tmpl = TEMPLATES_ALL.find(t => t.id === id);
+  if (!tmpl) { console.warn('Template not found:', id); return; }
+
+  STATE.templateId = id;
+
+  /* 1. Auto-orientación basada en el template */
+  const targetOrient = tmpl.orientation || 'landscape';
+  STATE.orientation = targetOrient;
+  updateOrientBtn();
+
+  /* 2. Tamaño real de los canvases */
+  sizeCanvases();
+
+  /* 3. Renderizar ambas caras */
+  renderFace('front', tmpl.front);
+  renderFace('back',  tmpl.back);
+
+  /* 4. Mostrar la cara actual */
+  showFace(STATE.face);
+
+  /* 5. Actualizar galería */
+  updateGallerySelection(id);
+
+  /* 6. Status bar */
+  document.getElementById('sbTemplate').textContent = 'Plantilla: ' + tmpl.name;
+
+  /* 7. Sincronizar pickers de color */
+  syncColorPickers(tmpl);
+
+  /* 8. Zoom: SIEMPRE recalcular el óptimo para esta orientación
+     (zoomFit, no updateCanvasScale — así nunca hay que hacer zoom manual) */
+  zoomFit();
+
+  /* 9. Label */
+  updateCanvasLabel();
+}
+
+function renderFace(face, data) {
+  const canvas = document.getElementById('canvas' + (face === 'front' ? 'Front' : 'Back'));
+  canvas.innerHTML = '';
+  canvas.style.background = data.bg || '#FFFFFF';
+  if (data.elements) {
+    data.elements.forEach(elData => canvas.appendChild(createEl(elData)));
+  }
+}
+
+function showFace(face) {
+  STATE.face = face;
+  document.getElementById('canvasFront').style.display = face === 'front' ? 'block' : 'none';
+  document.getElementById('canvasBack').style.display  = face === 'back'  ? 'block' : 'none';
+  document.getElementById('btnFront').className = 'face-btn' + (face === 'front' ? ' active' : '');
+  document.getElementById('btnBack').className  = 'face-btn' + (face === 'back'  ? ' active' : '');
+  updateCanvasLabel();
+
+  /* Sincronizar color de fondo al cambiar cara */
+  const tmpl = TEMPLATES_ALL.find(t => t.id === STATE.templateId);
+  if (tmpl) {
+    const bg = face === 'front' ? tmpl.front.bg : tmpl.back.bg;
+    const hex = isHex(bg) ? bg : '#111827';
+    document.getElementById('pBgColor').value = hex;
+  }
+}
+
+let isFlipping = false;
+function switchFace(face) {
+  if (face === STATE.face || isFlipping) return;
+  deselectAll();
+
+  /* Flip 3D aplicado al VIEWPORT (no tiene scale → no choca con el zoom).
+     Gira a 90°, intercambia la cara a mitad de giro, completa el giro. */
+  const vp = document.getElementById('canvasViewport');
+  if (!vp) { showFace(face); return; }
+
+  isFlipping = true;
+  vp.classList.add('flipping');
+  vp.style.transform = 'rotateY(90deg)';
+
+  setTimeout(() => {
+    showFace(face);                 /* cambia la cara mientras está "de canto" */
+    vp.classList.remove('flipping');
+    vp.style.transform = 'rotateY(-90deg)';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      vp.classList.add('flipping');
+      vp.style.transform = 'rotateY(0deg)';
+      setTimeout(() => { isFlipping = false; }, 280);
+    }));
+  }, 260);
+}
+
+function isHex(s) { return typeof s === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(s); }
+
+function syncColorPickers(tmpl) {
+  if (!tmpl) return;
+  const bg = tmpl.front.bg;
+  if (isHex(bg)) document.getElementById('pBgColor').value = bg;
+  /* Barra acento: buscar el primer elemento rect con id 'bar' */
+  const barEl = tmpl.front.elements.find(e => e.id === 'bar' && e.type === 'rect');
+  if (barEl && isHex(barEl.style && barEl.style.background)) {
+    document.getElementById('pBarColor').value = barEl.style.background;
+  }
+  /* Panel QR */
+  const panelEl = tmpl.front.elements.find(e => e.id === 'panel' && e.type === 'rect');
+  if (panelEl && isHex(panelEl.style && panelEl.style.background)) {
+    document.getElementById('pPanelColor').value = panelEl.style.background;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2d — CREAR ELEMENTOS
+   Decisiones clave:
+   - SIEMPRE position:absolute con left/top en coords canvas
+   - SIEMPRE width+height explícitos (evita el bug del primer resize)
+   - 8 resize handles desde el inicio
+   - QR: genera en div oculto DESPUÉS de 60ms (canvas ya visible)
+══════════════════════════════════════════════════════════ */
+
+function createEl(data) {
+  const div = document.createElement('div');
+  div.className = 'el el-' + data.type;
+  div.dataset.id    = data.id;
+  div.dataset.type  = data.type;
+  div.dataset.label = data.label || data.id;
+
+  /* ── Posición (coords canvas, nunca modificadas por zoom) ── */
+  div.style.position = 'absolute';
+  div.style.left = (data.x || 0) + 'px';
+  div.style.top  = (data.y || 0) + 'px';
+
+  /* ── Tamaño: siempre explícito para evitar bug resize ── */
+  if (data.w) div.style.width  = data.w + 'px';
+  if (data.h) div.style.height = data.h + 'px';
+
+  /* ── Estilos del template ── */
+  if (data.style) Object.assign(div.style, data.style);
+
+  /* ── Contenido por tipo ── */
+  switch (data.type) {
+
+    case 'text': {
+      /* El texto va en un SPAN dedicado (.el-content), NO en el div.
+         Así los handles y el botón delete no contaminan el textContent,
+         y la edición inline no toca los controles. El span hereda todos
+         los estilos de texto (fontSize, color, fontFamily, etc.). */
+      div.style.position = 'absolute';
+      const span = document.createElement('span');
+      span.className = 'el-content';
+      span.textContent = data.content || '';
+      div.appendChild(span);
+      break;
+    }
+
+    case 'rect':
+      /* Pure decorative rect — nada extra */
+      break;
+
+    case 'qr': {
+      div.style.overflow = 'hidden';
+      /* QR siempre cuadrado: si no tiene h, copiar w */
+      if (data.w && !data.h) { div.style.height = data.w + 'px'; }
+      if (data.h && !data.w) { div.style.width  = data.h + 'px'; }
+      const qrUrl = data.defaultUrl || data.content || '';
+      div.dataset.qrFg  = data.qrFg  || '#000000';
+      div.dataset.qrBg  = data.qrBg  || '#FFFFFF';
+      div.dataset.qrUrl = qrUrl;
+      /* Generar QR después de que el DOM esté listo (60ms) */
+      setTimeout(() => genQRInEl(div, qrUrl, div.dataset.qrFg, div.dataset.qrBg), 60);
+      break;
+    }
+
+    case 'logo': {
+      const img = document.createElement('img');
+      img.src = STATE.logoDataUrl || '';
+      img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;display:block;pointer-events:none';
+      img.draggable = false;
+      div.appendChild(img);
+      break;
+    }
+  }
+
+  /* ── Handles + delete + listeners (función compartida) ── */
+  attachControls(div);
+  attachElListeners(div);
+
+  return div;
+}
+
+/* Agrega los 8 resize handles y el botón delete a un elemento.
+   Idempotente: no duplica si ya existen. */
+function attachControls(el) {
+  if (!el.querySelector('.rh-se')) {
+    ['nw','n','ne','e','se','s','sw','w'].forEach(dir => {
+      const rh = document.createElement('div');
+      rh.className = `rh rh-${dir}`;
+      rh.dataset.dir = dir;
+      el.appendChild(rh);
+    });
+  }
+  if (!el.querySelector('.el-del')) {
+    const del = document.createElement('button');
+    del.className = 'el-del';
+    del.textContent = '×';
+    el.appendChild(del);
+  }
+}
+
+/* Adjunta todos los event listeners de interacción a un elemento.
+   Se usa en createEl, duplicateSelected y restoreSnap (undo). */
+function attachElListeners(el) {
+  el.addEventListener('pointerdown', onElPointerDown);
+  el.addEventListener('dblclick',    onElDblClick);
+  el.addEventListener('click',       onElClick);
+  el.querySelectorAll('.rh').forEach(rh => rh.addEventListener('pointerdown', onResizeStart));
+  const del = el.querySelector('.el-del');
+  if (del) {
+    del.addEventListener('pointerdown', e => e.stopPropagation());
+    del.addEventListener('click', e => { e.stopPropagation(); deleteEl(el.dataset.id); });
+  }
+}
+
+/* Helpers de contenido de texto (lee/escribe el span .el-content) */
+function getElText(el) {
+  const span = el.querySelector('.el-content');
+  return span ? span.textContent : (el.dataset.type === 'text' ? el.textContent : '');
+}
+function setElText(el, val) {
+  let span = el.querySelector('.el-content');
+  if (!span) {
+    /* Compatibilidad: si por alguna razón no hay span, crearlo */
+    span = document.createElement('span');
+    span.className = 'el-content';
+    el.insertBefore(span, el.firstChild);
+  }
+  span.textContent = val;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2e — QR GENERATION (correcta, sin distorsión)
+══════════════════════════════════════════════════════════ */
+
+function genQRInEl(el, url, fg, bg) {
+  el.dataset.qrFg  = fg  || '#000000';
+  el.dataset.qrBg  = bg  || '#FFFFFF';
+  el.dataset.qrUrl = url || '';
+
+  /* Quitar inner anterior (preservar resize handles y delete btn) */
+  el.querySelectorAll('.qr-inner').forEach(c => c.remove());
+
+  /* Inner div: llena el elemento con position:absolute;inset:0 */
+  const inner = document.createElement('div');
+  inner.className = 'qr-inner';
+  inner.style.cssText =
+    'position:absolute;inset:0;overflow:hidden;border-radius:3px;background:' + (bg || '#FFFFFF');
+
+  /* Insertar ANTES del primer resize handle */
+  const firstRh = el.querySelector('.rh');
+  firstRh ? el.insertBefore(inner, firstRh) : el.appendChild(inner);
+
+  if (!url || typeof QRCode === 'undefined') {
+    inner.innerHTML =
+      `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:${fg||'#000'};opacity:.4">QR</div>`;
+    return;
+  }
+
+  /* Generar en div temporal oculto fuera del viewport */
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:256px;height:256px;visibility:hidden;overflow:hidden';
+  document.body.appendChild(tmp);
+
+  try {
+    new QRCode(tmp, {
+      text: url,
+      width: 256, height: 256,
+      colorDark:  fg || '#000000',
+      colorLight: bg || '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    /* 120ms para que davidshimjs termine de pintar */
+    setTimeout(() => {
+      let src = '';
+      const tmpCanvas = tmp.querySelector('canvas');
+      const tmpImg    = tmp.querySelector('img');
+      if (tmpCanvas) { try { src = tmpCanvas.toDataURL('image/png'); } catch(e){} }
+      if (!src && tmpImg && tmpImg.src) src = tmpImg.src;
+      if (document.body.contains(tmp)) document.body.removeChild(tmp);
+
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        /* object-fit:contain → la imagen del QR nunca se deforma,
+           se mantiene cuadrada aunque el contenedor tenga redondeo */
+        img.style.cssText =
+          'position:absolute;inset:0;width:100%;height:100%;' +
+          'object-fit:contain;display:block;image-rendering:pixelated';
+        inner.appendChild(img);
+      } else {
+        inner.innerHTML =
+          `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:${fg};opacity:.5">QR</div>`;
+      }
+    }, 120);
+
+  } catch(e) {
+    if (document.body.contains(tmp)) document.body.removeChild(tmp);
+    inner.innerHTML =
+      `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:${fg};opacity:.4">Error</div>`;
+  }
+}
+
+function generateQRPreview() {
+  const url = document.getElementById('pQrUrl').value;
+  const fg  = document.getElementById('pQrFg').value;
+  const bg  = document.getElementById('pQrBg').value;
+  const box = document.getElementById('qrPreviewBox');
+  box.innerHTML = '';
+  if (!url || typeof QRCode === 'undefined') return;
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden';
+  document.body.appendChild(tmp);
+  try {
+    new QRCode(tmp, { text: url, width: 120, height: 120, colorDark: fg, colorLight: bg, correctLevel: QRCode.CorrectLevel.H });
+    setTimeout(() => {
+      const c = tmp.querySelector('canvas');
+      const i = tmp.querySelector('img');
+      let src = '';
+      if (c) { try { src = c.toDataURL('image/png'); } catch(e){} }
+      if (!src && i) src = i.src;
+      if (document.body.contains(tmp)) document.body.removeChild(tmp);
+      if (src) { box.innerHTML = `<img src="${src}" style="width:60px;height:60px;display:block;margin:0 auto">`; }
+    }, 100);
+  } catch(e) {
+    if (document.body.contains(tmp)) document.body.removeChild(tmp);
+  }
+}
+
+function scheduleQrPreview() {
+  clearTimeout(STATE.qrTimer);
+  STATE.qrTimer = setTimeout(generateQRPreview, 400);
+}
+
+function applyQrToCard() {
+  const url = document.getElementById('pQrUrl').value;
+  const fg  = document.getElementById('pQrFg').value;
+  const bg  = document.getElementById('pQrBg').value;
+  activeCanvas().querySelectorAll('.el-qr').forEach(el => {
+    el.dataset.qrFg  = fg;
+    el.dataset.qrBg  = bg;
+    el.dataset.qrUrl = url;
+    genQRInEl(el, url, fg, bg);
+  });
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2f — ZOOM / ESCALA
+   Arquitectura correcta:
+   - canvasStage: transform:scale(z), origin top-left
+   - canvasViewport: width/height = W*z × H*z  (footprint real en layout)
+   - Drag usa getBoundingClientRect() del card-canvas → coords canvas reales
+══════════════════════════════════════════════════════════ */
+
+function updateCanvasScale() {
+  const main  = document.getElementById('editorMain');
+  const vp    = document.getElementById('canvasViewport');
+  const stage = document.getElementById('canvasStage');
+  if (!main || !vp || !stage) return;
+
+  const W = cw(), H = ch();
+
+  /* Si zoom no está fijado, calcular fit */
+  if (!STATE.zoom || STATE.zoom <= 0) STATE.zoom = 1;
+
+  const z = STATE.zoom;
+
+  /* canvasStage: scale(z) desde top-left */
+  stage.style.transform       = `scale(${z})`;
+  stage.style.transformOrigin = 'top left';
+
+  /* canvasViewport: tamaño escalado → ocupa el espacio correcto en layout */
+  vp.style.width  = Math.round(W * z) + 'px';
+  vp.style.height = Math.round(H * z) + 'px';
+
+  /* Actualizar indicadores */
+  const pct = Math.round(z * 100) + '%';
+  document.getElementById('zoomVal').textContent = pct;
+  document.getElementById('sbZoom').textContent  = 'Zoom: ' + pct;
+  document.getElementById('sbSize').textContent  = W + '×' + H + ' px';
+}
+
+function zoomFit() {
+  const main = document.getElementById('editorMain');
+  if (!main) return;
+  const avW = main.clientWidth  - 40;
+  const avH = main.clientHeight - 60;
+  const W = cw(), H = ch();
+  let z = Math.min(avW / W, avH / H);
+  z = Math.max(0.15, Math.min(z, 1.8));
+  STATE.zoom = Math.round(z * 100) / 100;
+  updateCanvasScale();
+}
+
+function zoomBy(delta) {
+  let z = (STATE.zoom || 1) + delta;
+  z = Math.max(0.15, Math.min(z, 3));
+  STATE.zoom = Math.round(z * 100) / 100;
+  updateCanvasScale();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2g — SELECCIÓN / DESELECCIÓN
+══════════════════════════════════════════════════════════ */
+
+function activeCanvas() {
+  return document.getElementById(STATE.face === 'front' ? 'canvasFront' : 'canvasBack');
+}
+
+function deselectAll() {
+  activeCanvas().querySelectorAll('.el').forEach(e => {
+    e.classList.remove('selected','sel-multi');
+  });
+  STATE.selectedIds.clear();
+  document.getElementById('selEmpty').style.display  = 'block';
+  document.getElementById('selCtrls').style.display  = 'none';
+  document.getElementById('sbSel').textContent = 'Sin selección';
+}
+
+function selectEl(el) {
+  /* Quitar multi-sel y selección anterior */
+  activeCanvas().querySelectorAll('.el').forEach(e => e.classList.remove('selected','sel-multi'));
+  STATE.selectedIds.clear();
+
+  el.classList.add('selected');
+  STATE.selectedIds.add(el.dataset.id);
+
+  /* Actualizar panel de propiedades */
+  document.getElementById('sbSel').textContent = el.dataset.label || el.dataset.id;
+  showSelPanel(el);
+}
+
+function toggleMultiSel(el) {
+  /* Si hay un elemento con selected, pasarlo a sel-multi primero */
+  activeCanvas().querySelectorAll('.el.selected').forEach(e => {
+    e.classList.remove('selected');
+    e.classList.add('sel-multi');
+    STATE.selectedIds.add(e.dataset.id);
+  });
+  const id = el.dataset.id;
+  if (STATE.selectedIds.has(id)) {
+    STATE.selectedIds.delete(id);
+    el.classList.remove('sel-multi','selected');
+  } else {
+    STATE.selectedIds.add(id);
+    el.classList.add('sel-multi');
+  }
+  const n = STATE.selectedIds.size;
+  document.getElementById('sbSel').textContent = n > 0 ? `${n} elementos` : 'Sin selección';
+  if (n === 0) {
+    document.getElementById('selEmpty').style.display = 'block';
+    document.getElementById('selCtrls').style.display = 'none';
+  }
+}
+
+function showSelPanel(el) {
+  const type = el.dataset.type;
+  document.getElementById('selEmpty').style.display  = 'none';
+  document.getElementById('selCtrls').style.display  = 'block';
+  document.getElementById('selType').textContent     = type;
+
+  document.getElementById('textCtrls').style.display = type === 'text' ? 'block' : 'none';
+  document.getElementById('rectCtrls').style.display = (type === 'rect') ? 'block' : 'none';
+
+  if (type === 'text') {
+    document.getElementById('selText').value       = getElText(el);
+    document.getElementById('selFontSize').value   = parseInt(el.style.fontSize) || 14;
+    document.getElementById('selFontWeight').value = el.style.fontWeight || '400';
+    document.getElementById('selColor').value      = rgbToHex(el.style.color) || '#000000';
+    const ls = parseFloat(el.style.letterSpacing) || 0;
+    document.getElementById('selSpacing').value    = ls;
+    document.getElementById('selTransform').value  = el.style.textTransform || 'none';
+    /* Fuente */
+    const ff = el.style.fontFamily;
+    const sel = document.getElementById('selFont');
+    /* Intentar match */
+    for (const opt of sel.options) {
+      if (ff && ff.includes(opt.value.replace(/'/g,'').split(',')[0])) {
+        sel.value = opt.value; break;
+      }
+    }
+  }
+
+  if (type === 'rect') {
+    document.getElementById('selBgCol').value = rgbToHex(el.style.background) || '#000000';
+    const br = parseFloat(el.style.borderRadius) || 0;
+    document.getElementById('selRadius').value = br;
+  }
+
+  const op = parseFloat(el.style.opacity);
+  const opv = isNaN(op) ? 100 : Math.round(op * 100);
+  document.getElementById('selOpacity').value    = opv;
+  document.getElementById('selOpacityVal').textContent = opv + '%';
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2h — CLICK / DBLCLICK handlers de elementos
+══════════════════════════════════════════════════════════ */
+
+function onElClick(e) {
+  e.stopPropagation();
+  if (e.shiftKey) {
+    toggleMultiSel(this);
+  } else {
+    selectEl(this);
+  }
+}
+
+function onElDblClick(e) {
+  e.stopPropagation();
+  if (this.dataset.type !== 'text') return;
+  startTextEdit(this);
+}
+
+/* Inicia la edición inline del texto (edita el span, no el div) */
+function startTextEdit(el) {
+  const span = el.querySelector('.el-content');
+  if (!span) return;
+  span.setAttribute('contenteditable', 'true');
+  span.style.cursor = 'text';
+  span.focus();
+  /* Seleccionar todo el texto del span */
+  const range = document.createRange();
+  range.selectNodeContents(span);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const onBlur = () => {
+    span.setAttribute('contenteditable', 'false');
+    span.style.cursor = '';
+    span.removeEventListener('blur', onBlur);
+    /* Sincronizar el input del panel */
+    const ti = document.getElementById('selText');
+    if (ti) ti.value = span.textContent;
+    scheduleSave();
+  };
+  span.addEventListener('blur', onBlur);
+}
+
+/* Clic en canvas vacío → deseleccionar */
+document.getElementById('canvasFront').addEventListener('click', e => {
+  if (e.target === e.currentTarget) deselectAll();
+});
+document.getElementById('canvasBack').addEventListener('click', e => {
+  if (e.target === e.currentTarget) deselectAll();
+});
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2i — ELIMINAR ELEMENTOS
+══════════════════════════════════════════════════════════ */
+
+function deleteEl(id) {
+  const el = activeCanvas().querySelector(`[data-id="${id}"]`);
+  if (el) { el.remove(); scheduleSave(); }
+  STATE.selectedIds.delete(id);
+  if (STATE.selectedIds.size === 0) {
+    document.getElementById('selEmpty').style.display = 'block';
+    document.getElementById('selCtrls').style.display = 'none';
+    document.getElementById('sbSel').textContent = 'Sin selección';
+  }
+}
+
+function deleteSelected() {
+  const idsToDelete = [...STATE.selectedIds];
+  if (idsToDelete.length) {
+    idsToDelete.forEach(id => deleteEl(id));
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 4b — CAPAS (z-index = orden en el DOM)
+══════════════════════════════════════════════════════════ */
+
+function bringForward() {
+  const el = getSelectedEl(); if (!el) return;
+  const sib = el.nextElementSibling;
+  if (sib && sib.classList.contains('el')) {
+    el.parentNode.insertBefore(sib, el);
+    scheduleSave();
+  }
+}
+
+function sendBackward() {
+  const el = getSelectedEl(); if (!el) return;
+  const sib = el.previousElementSibling;
+  if (sib && sib.classList.contains('el')) {
+    el.parentNode.insertBefore(el, sib);
+    scheduleSave();
+  }
+}
+
+function bringToFront() {
+  const el = getSelectedEl(); if (!el) return;
+  el.parentNode.appendChild(el);
+  scheduleSave();
+}
+
+function sendToBack() {
+  const el = getSelectedEl(); if (!el) return;
+  el.parentNode.insertBefore(el, el.parentNode.firstChild);
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 4c — DUPLICAR ELEMENTO
+══════════════════════════════════════════════════════════ */
+
+function duplicateSelected() {
+  const el = getSelectedEl(); if (!el) return;
+  const clone = el.cloneNode(true);
+  const newId = (el.dataset.type || 'el') + (STATE.elCounter++);
+  clone.dataset.id = newId;
+  /* Offset de 14px para que no quede encima */
+  clone.style.left = ((parseFloat(el.style.left) || 0) + 14) + 'px';
+  clone.style.top  = ((parseFloat(el.style.top)  || 0) + 14) + 'px';
+  /* cloneNode no copia event listeners → re-adjuntarlos */
+  attachElListeners(clone);
+  activeCanvas().appendChild(clone);
+  selectEl(clone);
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2j — ACTUALIZAR ESTILOS DESDE PANEL
+══════════════════════════════════════════════════════════ */
+
+function getSelectedEl() {
+  if (STATE.selectedIds.size !== 1) return null;
+  const id = [...STATE.selectedIds][0];
+  return activeCanvas().querySelector(`[data-id="${id}"]`);
+}
+
+function updateSelText(val) {
+  const el = getSelectedEl();
+  if (el && el.dataset.type === 'text') {
+    setElText(el, val);
+    scheduleSave();
+  }
+}
+
+function updateSelStyle(prop, val) {
+  const el = getSelectedEl();
+  if (el) { el.style[prop] = val; scheduleSave(); }
+  if (prop === 'opacity') {
+    const pct = Math.round(parseFloat(val) * 100);
+    document.getElementById('selOpacityVal').textContent = pct + '%';
+  }
+}
+
+function onOpacityChange(val) {
+  updateSelStyle('opacity', val / 100);
+  document.getElementById('selOpacityVal').textContent = val + '%';
+}
+
+/* (ensureHandles eliminado en V2 Paso 4: ya no se borran los handles
+   porque el texto vive en el span .el-content, no en el div) */
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2k — CONTROLES DE FONDO, BARRA, PANEL
+══════════════════════════════════════════════════════════ */
+
+function setCanvasBg(color) {
+  activeCanvas().style.background = color;
+  scheduleSave();
+}
+
+function setBarColor(color) {
+  activeCanvas().querySelectorAll('[data-id="bar"]').forEach(el => {
+    el.style.background = color;
+  });
+  scheduleSave();
+}
+
+function setPanelColor(color) {
+  activeCanvas().querySelectorAll('[data-id="panel"]').forEach(el => {
+    el.style.background = color;
+  });
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2l — AGREGAR ELEMENTOS NUEVOS
+══════════════════════════════════════════════════════════ */
+
+function addText() {
+  const id = 'txt' + (STATE.elCounter++);
+  const W = cw(), H = ch();
+  const el = createEl({
+    id, type:'text', label:'Texto',
+    x: Math.round(W/2 - 50), y: Math.round(H/2 - 10),
+    content:'Nuevo texto',
+    style:{ fontSize:'16px', fontWeight:'600', color:'#111827',
+            fontFamily:'Inter,sans-serif', whiteSpace:'nowrap' }
+  });
+  activeCanvas().appendChild(el);
+  selectEl(el);
+  /* Activar edición inmediata del span */
+  setTimeout(() => startTextEdit(el), 80);
+  scheduleSave();
+}
+
+function addRect() {
+  const id = 'rct' + (STATE.elCounter++);
+  const W = cw(), H = ch();
+  const el = createEl({
+    id, type:'rect', label:'Rectángulo',
+    x: Math.round(W/2 - 60), y: Math.round(H/2 - 30),
+    w:120, h:60,
+    style:{ background:'#2563EB', borderRadius:'4px' }
+  });
+  activeCanvas().appendChild(el);
+  selectEl(el);
+  scheduleSave();
+}
+
+function addLine() {
+  const id = 'ln' + (STATE.elCounter++);
+  const W = cw(), H = ch();
+  const el = createEl({
+    id, type:'rect', label:'Línea',
+    x:44, y: Math.round(H/2),
+    w: Math.round(W * 0.7), h:2,
+    style:{ background:'#111827' }
+  });
+  activeCanvas().appendChild(el);
+  selectEl(el);
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2m — GUÍAS (bleed / safe zone)
+══════════════════════════════════════════════════════════ */
+
+function toggleGuides() {
+  STATE.guidesOn = !STATE.guidesOn;
+  document.getElementById('bleedGuides').classList.toggle('hidden', !STATE.guidesOn);
+  document.getElementById('btnGuides').textContent = 'Guías ' + (STATE.guidesOn ? '✓' : '✗');
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2n — ALINEACIÓN
+══════════════════════════════════════════════════════════ */
+
+const ALIGN_MODE = { mode: 'card' };
+
+function setAlignMode(m) {
+  ALIGN_MODE.mode = m;
+  document.getElementById('alignModeCard').classList.toggle('active', m === 'card');
+  document.getElementById('alignModeSafe').classList.toggle('active', m === 'safe');
+}
+
+function getAlignBounds() {
+  const W = cw(), H = ch();
+  if (ALIGN_MODE.mode === 'safe') {
+    const pad = 36; /* 3mm bleed + 3mm safe = 6mm ≈ 36px en canvas */
+    return { x1:pad, y1:pad, x2:W-pad, y2:H-pad };
+  }
+  return { x1:0, y1:0, x2:W, y2:H };
+}
+
+function alignEl(dir) {
+  const b  = getAlignBounds();
+  const bW = b.x2 - b.x1, bH = b.y2 - b.y1;
+  const ids = STATE.selectedIds.size > 0
+    ? [...STATE.selectedIds]
+    : (getSelectedEl() ? [getSelectedEl().dataset.id] : []);
+  if (!ids.length) return;
+
+  ids.forEach(id => {
+    const el = activeCanvas().querySelector(`[data-id="${id}"]`);
+    if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    switch(dir) {
+      case 'left':      el.style.left = b.x1 + 'px'; break;
+      case 'right':     el.style.left = (b.x2 - w) + 'px'; break;
+      case 'top':       el.style.top  = b.y1 + 'px'; break;
+      case 'bottom':    el.style.top  = (b.y2 - h) + 'px'; break;
+      case 'centerH':   el.style.left = Math.round(b.x1 + (bW - w) / 2) + 'px'; break;
+      case 'centerV':   el.style.top  = Math.round(b.y1 + (bH - h) / 2) + 'px'; break;
+      case 'center':
+        el.style.left = Math.round(b.x1 + (bW - w) / 2) + 'px';
+        el.style.top  = Math.round(b.y1 + (bH - h) / 2) + 'px';
+        break;
+    }
+  });
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2o — FONT DINAMICA
+══════════════════════════════════════════════════════════ */
+
+async function changeFont(val) {
+  /* Cargar la fuente dinámicamente si no está cargada aún */
+  const name = val.split(',')[0].replace(/'/g,'').trim();
+  const builtIn = ['Inter','Arial','Georgia','Courier New'];
+  if (!builtIn.includes(name)) {
+    const linkId = 'font-' + name.replace(/\s+/g,'-').toLowerCase();
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement('link');
+      link.id   = linkId;
+      link.rel  = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${name.replace(/\s+/g,'+')}:wght@400;600;700&display=swap`;
+      document.head.appendChild(link);
+    }
+    try { await document.fonts.load(`16px "${name}"`); } catch(e) {}
+  }
+  updateSelStyle('fontFamily', val);
+  /* Vista previa */
+  const fp = document.getElementById('fontPreview');
+  const fr = document.getElementById('fontPreviewRow');
+  if (fp) { fp.style.fontFamily = val; fr.style.display = 'block'; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2p — LOGO
+══════════════════════════════════════════════════════════ */
+
+function handleLogoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    STATE.logoDataUrl = e.target.result;
+    /* Preview en panel */
+    const ph = document.getElementById('logoPh');
+    ph.innerHTML = `<img src="${e.target.result}" style="max-width:76px;max-height:42px;object-fit:contain">`;
+    /* Colocar en canvas */
+    placeLogoOnCanvas(e.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+function placeLogoOnCanvas(dataUrl) {
+  const canvas = activeCanvas();
+  let logoEl = canvas.querySelector('[data-type="logo"]');
+  if (!logoEl) {
+    /* Crear nuevo elemento logo */
+    const id = 'logo' + (STATE.elCounter++);
+    logoEl = createEl({ id, type:'logo', label:'Logo', x:44, y:28, w:100, h:50, style:{} });
+    canvas.appendChild(logoEl);
+  }
+  const img = logoEl.querySelector('img');
+  if (img) img.src = dataUrl;
+  selectEl(logoEl);
+  scheduleSave();
+}
+
+function resizeLogo(sz) {
+  const canvas  = activeCanvas();
+  const logoEl  = canvas.querySelector('[data-type="logo"]');
+  if (!logoEl) return;
+  const ratio = logoEl.offsetWidth && logoEl.offsetHeight
+    ? logoEl.offsetWidth / logoEl.offsetHeight : 2;
+  logoEl.style.width  = sz + 'px';
+  logoEl.style.height = Math.round(sz / ratio) + 'px';
+  scheduleSave();
+}
+
+/* CSS-filter solver para recolorear logo (Barrett Sonntag / Sosuke) */
+function hexToCssFilter(hex) {
+  function Color(r,g,b){this.r=cl(r);this.g=cl(g);this.b=cl(b);}
+  function cl(v){return Math.max(0,Math.min(255,v));}
+  Color.prototype.set=function(r,g,b){this.r=cl(r);this.g=cl(g);this.b=cl(b);};
+  Color.prototype.multiply=function(m){const r=this.r,g=this.g,b=this.b;this.set(r*m[0]+g*m[1]+b*m[2],r*m[3]+g*m[4]+b*m[5],r*m[6]+g*m[7]+b*m[8]);};
+  Color.prototype.invert=function(v){v=v===undefined?1:v;this.set((v+this.r/255*(1-2*v))*255,(v+this.g/255*(1-2*v))*255,(v+this.b/255*(1-2*v))*255);};
+  Color.prototype.sepia=function(v){v=v===undefined?1:v;this.multiply([.393+.607*(1-v),.769-.769*(1-v),.189-.189*(1-v),.349-.349*(1-v),.686+.314*(1-v),.168-.168*(1-v),.272-.272*(1-v),.534-.534*(1-v),.131+.869*(1-v)]);};
+  Color.prototype.saturate=function(v){v=v===undefined?1:v;this.multiply([.213+.787*v,.715-.715*v,.072-.072*v,.213-.213*v,.715+.285*v,.072-.072*v,.213-.213*v,.715-.715*v,.072+.928*v]);};
+  Color.prototype.hueRotate=function(a){a=(a||0)/180*Math.PI;const s=Math.sin(a),c=Math.cos(a);this.multiply([.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.140,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072]);};
+  Color.prototype.brightness=function(v){this.linear(v);};
+  Color.prototype.contrast=function(v){this.linear(v,-(0.5*v)+0.5);};
+  Color.prototype.linear=function(s,i){s=s===undefined?1:s;i=i||0;this.set(this.r*s+i*255,this.g*s+i*255,this.b*s+i*255);};
+  Color.prototype.hsl=function(){const r=this.r/255,g=this.g/255,b=this.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h,s,l=(mx+mn)/2;if(mx===mn){h=s=0;}else{const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);switch(mx){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;}h/=6;}return{h:h*100,s:s*100,l:l*100};};
+  function Solver(t){this.t=t;this.th=t.hsl();}
+  Solver.prototype.solve=function(){const w=this.wide();return{filter:this.css(this.narrow(w).values)};};
+  Solver.prototype.wide=function(){const A=5,c=15,a=[60,180,18000,600,1.2,1.2];let best={loss:Infinity},i=0;while(best.loss>25&&i++<3){const r=this.spsa(A,a,c,[50,20,3750,50,100,100],1000);if(r.loss<best.loss)best=r;}return best;};
+  Solver.prototype.narrow=function(w){const A=w.loss,c=2,A1=A+1,a=[.25*A1,.25*A1,A1,.25*A1,.2*A1,.2*A1];return this.spsa(A,a,c,w.values,500);};
+  Solver.prototype.spsa=function(A,a,c,values,n){const al=1,gm=1/6;let best=null,bl=Infinity;const d=new Array(6),hi=new Array(6),lo=new Array(6);for(let k=0;k<n;k++){const ck=c/Math.pow(k+1,gm);for(let i=0;i<6;i++){d[i]=Math.random()>.5?1:-1;hi[i]=values[i]+ck*d[i];lo[i]=values[i]-ck*d[i];}const dL=this.loss(hi)-this.loss(lo);for(let i=0;i<6;i++){const g=dL/(2*ck)*d[i],ak=a[i]/Math.pow(A+k+1,al);values[i]=fix(values[i]-ak*g,i);}const l=this.loss(values);if(l<bl){bl=l;best=values.slice(0);}}return{values:best,loss:bl};function fix(v,i){let mx=100;if(i===2)mx=7500;else if(i===4||i===5)mx=200;if(i===3){if(v>mx)v%=mx;else if(v<0)v=mx+v%mx;}else if(v<0)v=0;else if(v>mx)v=mx;return v;}};
+  Solver.prototype.loss=function(f){const c=new Color(0,0,0);c.invert(f[0]/100);c.sepia(f[1]/100);c.saturate(f[2]/100);c.hueRotate(f[3]*3.6);c.brightness(f[4]/100);c.contrast(f[5]/100);const h=c.hsl();return Math.abs(c.r-this.t.r)+Math.abs(c.g-this.t.g)+Math.abs(c.b-this.t.b)+Math.abs(h.h-this.th.h)+Math.abs(h.s-this.th.s)+Math.abs(h.l-this.th.l);};
+  Solver.prototype.css=function(f){const r=n=>Math.round(n);return `invert(${r(f[0])}%) sepia(${r(f[1])}%) saturate(${r(f[2])}%) hue-rotate(${r(f[3]*3.6)}deg) brightness(${r(f[4])}%) contrast(${r(f[5])}%)`;};
+  const h=hex.replace('#','');
+  const rgb=[parseInt(h.substring(0,2),16),parseInt(h.substring(2,4),16),parseInt(h.substring(4,6),16)];
+  return new Solver(new Color(rgb[0],rgb[1],rgb[2])).solve().filter;
+}
+
+function applyLogoColor(hex) {
+  const canvas = activeCanvas();
+  const logoEl = canvas.querySelector('[data-type="logo"]');
+  if (!logoEl) return;
+  const img = logoEl.querySelector('img');
+  if (!img) return;
+  const filter = hexToCssFilter(hex);
+  img.style.filter = `brightness(0) saturate(100%) ${filter}`;
+  scheduleSave();
+}
+
+function resetLogoColor() {
+  const canvas = activeCanvas();
+  const logoEl = canvas.querySelector('[data-type="logo"]');
+  if (!logoEl) return;
+  const img = logoEl.querySelector('img');
+  if (img) { img.style.filter = 'none'; scheduleSave(); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2q — MOBILE PANELS
+══════════════════════════════════════════════════════════ */
+
+function toggleMobPanel(side) {
+  const gal    = document.getElementById('galleryPanel');
+  const props  = document.getElementById('propsPanel');
+  const bkdrop = document.getElementById('backdrop');
+  if (side === 'left') {
+    const isOpen = gal.classList.toggle('mob-open');
+    props.classList.remove('mob-open');
+    bkdrop.classList.toggle('show', isOpen);
+  } else {
+    const isOpen = props.classList.toggle('mob-open');
+    gal.classList.remove('mob-open');
+    bkdrop.classList.toggle('show', isOpen);
+  }
+}
+
+function closeMobPanels() {
+  document.getElementById('galleryPanel').classList.remove('mob-open');
+  document.getElementById('propsPanel').classList.remove('mob-open');
+  document.getElementById('backdrop').classList.remove('show');
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2r — MODAL EXPORTAR
+══════════════════════════════════════════════════════════ */
+
+function openExportModal() {
+  /* Pre-seleccionar cara activa */
+  document.querySelectorAll('.exp-face-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.face === STATE.face);
+  });
+  STATE.expFace = STATE.face;
+  document.getElementById('exportOverlay').classList.add('show');
+}
+
+function closeExportModal() {
+  document.getElementById('exportOverlay').classList.remove('show');
+}
+
+function pickExpFace(btn) {
+  STATE.expFace = btn.dataset.face;
+  document.querySelectorAll('.exp-face-btn').forEach(b => {
+    b.classList.toggle('active', b === btn);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 5 — EXPORTACIÓN REAL (JPG / PDF / PSD)
+
+   Arquitectura clave:
+   - Se captura el .card-canvas directamente con html2canvas
+   - onclone neutraliza el transform del stage (zoom) y oculta
+     handles/delete/guías → captura 100% limpia
+   - Dimensiones dinámicas: 90×55mm (H) o 55×90mm (V)
+   - EXPORT_SCALE 2.3 ≈ 350 DPI
+   - Sangría 3mm = 18px-canvas × scale en cada lado
+══════════════════════════════════════════════════════════ */
+
+/* Dimensiones físicas en mm según orientación */
+function cardMM() {
+  return STATE.orientation === 'portrait'
+    ? { w: 55, h: 90 }
+    : { w: 90, h: 55 };
+}
+
+/* Captura limpia de una cara → devuelve un <canvas> */
+async function captureFace(faceName) {
+  const canvas = document.getElementById(faceName === 'front' ? 'canvasFront' : 'canvasBack');
+
+  /* Asegurar que la cara esté visible para html2canvas */
+  const wasFront = document.getElementById('canvasFront').style.display;
+  const wasBack  = document.getElementById('canvasBack').style.display;
+  document.getElementById('canvasFront').style.display = faceName === 'front' ? 'block' : 'none';
+  document.getElementById('canvasBack').style.display  = faceName === 'back'  ? 'block' : 'none';
+
+  await document.fonts.ready;
+  await new Promise(r => setTimeout(r, 80));
+
+  const shot = await html2canvas(canvas, {
+    scale: EXPORT_SCALE,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: null,
+    logging: false,
+    width:  canvas.offsetWidth,
+    height: canvas.offsetHeight,
+    onclone: (doc) => {
+      /* Neutralizar el transform del stage (zoom) */
+      const stage = doc.getElementById('canvasStage');
+      if (stage) stage.style.transform = 'none';
+      const wrap = doc.getElementById('canvasWrap');
+      if (wrap) wrap.style.transform = 'none';
+      /* Ocultar handles, delete, snap guides y bleed guides */
+      doc.querySelectorAll('.rh,.el-del,.snap-guide,.bleed-guides').forEach(e => {
+        e.style.display = 'none';
+      });
+      /* Quitar outline de selección */
+      doc.querySelectorAll('.el').forEach(e => {
+        e.style.outline = 'none';
+      });
+    },
+  });
+
+  /* Restaurar display */
+  document.getElementById('canvasFront').style.display = wasFront;
+  document.getElementById('canvasBack').style.display  = wasBack;
+
+  return shot;
+}
+
+/* Agrega sangría de 3mm alrededor de un canvas capturado */
+function addBleed(captured, bgColor) {
+  const bleed = Math.round(EXPORT_SCALE * 18); /* 3mm ≈ 18px-canvas */
+  const out = document.createElement('canvas');
+  out.width  = captured.width  + bleed * 2;
+  out.height = captured.height + bleed * 2;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = bgColor || '#ffffff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(captured, bleed, bleed);
+  return out;
+}
+
+/* Color de fondo de una cara */
+function faceBg(faceName) {
+  const canvas = document.getElementById(faceName === 'front' ? 'canvasFront' : 'canvasBack');
+  return canvas.style.background || '#ffffff';
+}
+
+/* ── Punto de entrada del modal ── */
+async function runExport(fmt) {
+  closeExportModal();
+  const face = STATE.expFace || STATE.face;
+
+  /* Determinar qué caras exportar */
+  const faces = face === 'both' ? ['front','back'] : [face];
+
+  try {
+    showExportToast('Generando…');
+    for (const f of faces) {
+      switch(fmt) {
+        case 'jpg':       await exportJPG(f, false); break;
+        case 'jpg-bleed': await exportJPG(f, true);  break;
+        case 'pdf':       await exportPDF(f);        break;
+        case 'psd':       await exportPSD(f);        break;
+      }
+      /* Pausa entre descargas múltiples */
+      if (faces.length > 1) await new Promise(r => setTimeout(r, 400));
+    }
+    hideExportToast();
+  } catch(err) {
+    hideExportToast();
+    alert('Error al exportar: ' + err.message);
+    console.error(err);
+  }
+}
+
+/* ── JPG ── */
+async function exportJPG(faceName, withBleed) {
+  let shot = await captureFace(faceName);
+  if (withBleed) shot = addBleed(shot, faceBg(faceName));
+  const suffix = withBleed ? '-imprenta' : '-digital';
+  const orient = STATE.orientation === 'portrait' ? 'V' : 'H';
+  /* toBlob es asíncrono con callback → envolver en Promise para await correcto */
+  const blob = await new Promise(resolve => {
+    shot.toBlob(b => resolve(b), 'image/jpeg', 0.95);
+  });
+  downloadBlob(blob, `tarjeta-${faceName}-${orient}${suffix}.jpg`);
+}
+
+/* ── PDF (con sangría + marcas de corte) ── */
+async function exportPDF(faceName) {
+  const shot = await captureFace(faceName);
+  const bled = addBleed(shot, faceBg(faceName));
+  const imgData = bled.toDataURL('image/jpeg', 0.95);
+
+  const { jsPDF } = window.jspdf;
+  const mm = cardMM();
+  const pdfW = mm.w + 6;  /* + 3mm sangría por lado */
+  const pdfH = mm.h + 6;
+  const orient = pdfW >= pdfH ? 'landscape' : 'portrait';
+
+  const pdf = new jsPDF({ orientation: orient, unit: 'mm', format: [pdfW, pdfH] });
+  pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH);
+
+  /* Marcas de corte en las 4 esquinas */
+  pdf.setDrawColor(0);
+  pdf.setLineWidth(0.1);
+  const m = 3, w = mm.w, h = mm.h, g = 0.5;
+  /* Superior izquierda */
+  pdf.line(0, m, m-g, m);        pdf.line(m, 0, m, m-g);
+  /* Superior derecha */
+  pdf.line(m+w+g, m, pdfW, m);   pdf.line(m+w, 0, m+w, m-g);
+  /* Inferior izquierda */
+  pdf.line(0, m+h, m-g, m+h);    pdf.line(m, m+h+g, m, pdfH);
+  /* Inferior derecha */
+  pdf.line(m+w+g, m+h, pdfW, m+h); pdf.line(m+w, m+h+g, m+w, pdfH);
+
+  const oTag = STATE.orientation === 'portrait' ? 'V' : 'H';
+  pdf.save(`tarjeta-${faceName}-${oTag}-imprenta.pdf`);
+}
+
+/* ── PSD (ag-psd con capas, fallback ZIP) ── */
+async function exportPSD(faceName) {
+  const canvas = document.getElementById(faceName === 'front' ? 'canvasFront' : 'canvasBack');
+  const bg = faceBg(faceName);
+
+  try {
+    if (typeof agPsd === 'undefined') throw new Error('ag-psd no disponible');
+
+    /* IMPORTANTE: el composite define el tamaño EXACTO del PSD.
+       html2canvas puede redondear distinto que offsetWidth*scale,
+       así que tomamos sus dimensiones reales como verdad. */
+    const composite = await captureFace(faceName);
+    const W = composite.width;
+    const H = composite.height;
+
+    /* Capa de fondo (mismo tamaño exacto que el composite) */
+    const bgCv = document.createElement('canvas');
+    bgCv.width = W; bgCv.height = H;
+    const bgCtx = bgCv.getContext('2d');
+    bgCtx.fillStyle = bg;
+    bgCtx.fillRect(0, 0, W, H);
+
+    const children = [{ name: 'Fondo', canvas: bgCv }];
+
+    /* Una capa por elemento */
+    const els = [...canvas.querySelectorAll('.el')];
+    for (const el of els) {
+      try {
+        const eShot = await html2canvas(el, {
+          scale: EXPORT_SCALE, backgroundColor: null,
+          useCORS: true, allowTaint: true, logging: false,
+          onclone: (doc) => {
+            doc.querySelectorAll('.rh,.el-del').forEach(e => e.style.display='none');
+            doc.querySelectorAll('.el').forEach(e => e.style.outline='none');
+          },
+        });
+        children.push({
+          name: el.dataset.label || el.dataset.id || 'Elemento',
+          canvas: eShot,
+          left: Math.round((parseFloat(el.style.left)||0) * EXPORT_SCALE),
+          top:  Math.round((parseFloat(el.style.top) ||0) * EXPORT_SCALE),
+        });
+      } catch(e) { /* saltar elemento problemático */ }
+    }
+
+    const psd = { width: W, height: H, canvas: composite, children };
+    const buffer = agPsd.writePsd(psd, { generateThumbnail: true });
+    const oTag = STATE.orientation === 'portrait' ? 'V' : 'H';
+    downloadBlob(new Blob([buffer], { type:'image/vnd.adobe.photoshop' }), `tarjeta-${faceName}-${oTag}.psd`);
+
+  } catch(err) {
+    console.warn('PSD falló, usando ZIP fallback:', err);
+    await exportPSDZip(faceName);
+  }
+}
+
+/* Fallback: ZIP de PNGs apilables */
+async function exportPSDZip(faceName) {
+  if (typeof JSZip === 'undefined') { alert('PSD/ZIP no disponible en este navegador.'); return; }
+  const canvas = document.getElementById(faceName === 'front' ? 'canvasFront' : 'canvasBack');
+  const zip = new JSZip();
+  const folder = zip.folder('tarjeta-' + faceName);
+
+  const composite = await captureFace(faceName);
+  folder.file('00_composite.png', composite.toDataURL('image/png').split(',')[1], { base64: true });
+
+  const els = [...canvas.querySelectorAll('.el')];
+  let i = 1;
+  for (const el of els) {
+    try {
+      const eShot = await html2canvas(el, {
+        scale: EXPORT_SCALE, backgroundColor: null, useCORS: true, logging: false,
+        onclone: (doc) => { doc.querySelectorAll('.rh,.el-del').forEach(e=>e.style.display='none'); },
+      });
+      const safe = String(i).padStart(2,'0') + '_' + (el.dataset.label || el.dataset.id || 'capa').replace(/\s+/g,'-');
+      folder.file(safe + '.png', eShot.toDataURL('image/png').split(',')[1], { base64: true });
+      i++;
+    } catch(e) {}
+  }
+  folder.file('LEEME.txt',
+    'Cómo usar en Photoshop:\n' +
+    '1. Abre 00_composite.png como base.\n' +
+    '2. Arrastra cada PNG como capa encima.\n' +
+    '3. Edita libremente.\nTamaño: ' + cardMM().w + 'x' + cardMM().h + 'mm · 350 DPI\n');
+
+  const blob = await zip.generateAsync({ type:'blob' });
+  const oTag = STATE.orientation === 'portrait' ? 'V' : 'H';
+  downloadBlob(blob, `tarjeta-${faceName}-${oTag}-capas.zip`);
+}
+
+/* ── Toast de "generando" ── */
+function showExportToast(msg) {
+  let t = document.getElementById('expToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'expToast';
+    t.style.cssText =
+      'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);' +
+      'background:#18181B;color:#fff;padding:12px 24px;border-radius:10px;' +
+      'font-size:13px;font-weight:600;z-index:10000;box-shadow:0 8px 30px rgba(0,0,0,.5);' +
+      'border:1px solid #2A2D35;display:flex;align-items:center;gap:10px';
+    document.body.appendChild(t);
+  }
+  t.innerHTML = `<span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite"></span> ${msg}`;
+  t.style.display = 'flex';
+}
+function hideExportToast() {
+  const t = document.getElementById('expToast');
+  if (t) t.style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2s — UNDO / REDO (Paso 6 lo completa, aquí el stub)
+══════════════════════════════════════════════════════════ */
+
+let snapTimer = null;
+function scheduleSave() {
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(saveSnapshot, 500);
+}
+
+const HISTORY    = { front:[], back:[] };
+const REDO_STACK = { front:[], back:[] };
+let histLock = false;
+
+function saveSnapshot() {
+  if (histLock) return;
+  const face = STATE.face;
+  const canvas = activeCanvas();
+  const snap = {
+    bg: canvas.style.background,
+    html: canvas.innerHTML
+  };
+  HISTORY[face].push(snap);
+  if (HISTORY[face].length > 50) HISTORY[face].shift();
+  REDO_STACK[face] = [];
+  updateUndoBtns();
+}
+
+function undo() {
+  const face = STATE.face;
+  if (HISTORY[face].length < 2) return;
+  histLock = true;
+  REDO_STACK[face].push(HISTORY[face].pop());
+  const snap = HISTORY[face][HISTORY[face].length - 1];
+  restoreSnap(snap);
+  histLock = false;
+  updateUndoBtns();
+}
+
+function redo() {
+  const face = STATE.face;
+  if (!REDO_STACK[face].length) return;
+  histLock = true;
+  const snap = REDO_STACK[face].pop();
+  HISTORY[face].push(snap);
+  restoreSnap(snap);
+  histLock = false;
+  updateUndoBtns();
+}
+
+function restoreSnap(snap) {
+  const canvas = activeCanvas();
+  deselectAll();
+  canvas.style.background = snap.bg;
+  canvas.innerHTML = snap.html;
+  /* Re-adjuntar event listeners (innerHTML los descarta) */
+  canvas.querySelectorAll('.el').forEach(el => attachElListeners(el));
+}
+
+function updateUndoBtns() {
+  const face = STATE.face;
+  document.getElementById('btnUndo').disabled = HISTORY[face].length < 2;
+  document.getElementById('btnRedo').disabled = !REDO_STACK[face].length;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 2u — RESIZE OBSERVER (zoom responsive)
+══════════════════════════════════════════════════════════ */
+
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    if (!STATE.templateId) return;
+    zoomFit();
+  }).observe(document.getElementById('editorMain'));
+} else {
+  window.addEventListener('resize', () => { if (STATE.templateId) zoomFit(); });
+}
+
+/* ══════════════════════════════════════════════════════════
+   INIT — Arrancar todo
+══════════════════════════════════════════════════════════ */
+
+renderGallery();
+loadTemplate('velora-blanco');
+generateQRPreview();
+
+/* Snapshot inicial después de que QRs estén generados */
+setTimeout(() => {
+  HISTORY.front = [];
+  HISTORY.back  = [];
+  saveSnapshot();
+  updateUndoBtns();
+}, 600);
+
+/* Event listeners de controles */
+document.getElementById('pQrUrl').addEventListener('input', scheduleQrPreview);
+document.getElementById('pQrFg').addEventListener('input', scheduleQrPreview);
+document.getElementById('pQrBg').addEventListener('input', scheduleQrPreview);
+document.getElementById('selFontSize').addEventListener('input', scheduleSave);
+document.getElementById('selColor').addEventListener('input', scheduleSave);
+document.getElementById('selBgCol').addEventListener('input', scheduleSave);
+document.getElementById('selOpacity').addEventListener('input', function() {
+  onOpacityChange(this.value);
+});
+
+
+/* ══════════════════════════════════════════════════════════
+   PASO 3a — DRAG CORRECTO (getBoundingClientRect real)
+
+   Fórmula clave:
+     canvasPos.x = (e.clientX - canvasRect.left) / zoom
+     canvasPos.y = (e.clientY - canvasRect.top)  / zoom
+
+   El canvasRect se captura UNA VEZ al inicio del drag,
+   no en cada pointermove. Así el zoom o cualquier reflow
+   intermedio no afecta las coordenadas.
+
+   El canvas que se usa para getBoundingClientRect es la
+   .card-canvas div (no el stage que tiene el scale).
+   La card-canvas está DENTRO del stage escalado, por eso
+   su getBoundingClientRect() ya reporta las coordenadas
+   visuales escaladas. Dividir por zoom da canvas-coords.
+══════════════════════════════════════════════════════════ */
+
+/* SNAP_PX ya declarado en constantes (Paso 1b) */
+
+/* Reemplaza el stub vacío del Paso 2 */
+function onElPointerDown(e) {
+  /* Ignorar si viene de resize-handle, delete-btn, o texto en edición */
+  if (e.target.classList.contains('rh'))     return;
+  if (e.target.classList.contains('el-del')) return;
+  if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+
+  e.stopPropagation();
+
+  const el       = this;
+  const canvas   = activeCanvas();
+  const cRect    = canvas.getBoundingClientRect(); /* Captura UNA VEZ */
+  const zoom     = STATE.zoom || 1;
+
+  /* Posición inicial en coords-canvas */
+  const startCX  = (e.clientX - cRect.left) / zoom;
+  const startCY  = (e.clientY - cRect.top)  / zoom;
+
+  /* ─── Multi-drag: el elemento ya está en la selección múltiple ─── */
+  if (STATE.selectedIds.size > 1 && STATE.selectedIds.has(el.dataset.id)) {
+    STATE.drag = {
+      multi: true,
+      cRect, zoom,
+      startCX, startCY,
+      els: [...STATE.selectedIds].map(id => {
+        const mel = canvas.querySelector(`[data-id="${id}"]`);
+        return mel
+          ? { el: mel, origLeft: parseFloat(mel.style.left)||0, origTop: parseFloat(mel.style.top)||0 }
+          : null;
+      }).filter(Boolean),
+    };
+  } else {
+    /* ─── Drag normal de un elemento ─── */
+    STATE.drag = {
+      multi:    false,
+      el,
+      cRect, zoom,
+      startCX,  startCY,
+      origLeft: parseFloat(el.style.left) || 0,
+      origTop:  parseFloat(el.style.top)  || 0,
+      moved:    false,
+    };
+  }
+
+  el.setPointerCapture(e.pointerId);
+  el.addEventListener('pointermove', onElPointerMove);
+  el.addEventListener('pointerup',   onElPointerUp);
+}
+
+function onElPointerMove(e) {
+  const d = STATE.drag;
+  if (!d) return;
+
+  const curCX = (e.clientX - d.cRect.left) / d.zoom;
+  const curCY = (e.clientY - d.cRect.top)  / d.zoom;
+  const dx    = curCX - d.startCX;
+  const dy    = curCY - d.startCY;
+
+  /* ─── Multi-drag: mover todos juntos, sin snap ─── */
+  if (d.multi) {
+    d.els.forEach(({ el, origLeft, origTop }) => {
+      el.style.left = (origLeft + dx) + 'px';
+      el.style.top  = (origTop  + dy) + 'px';
+    });
+    hideSnapGuides();
+    return;
+  }
+
+  /* ─── Drag normal con snap ─── */
+  d.moved = true;
+  const el   = d.el;
+  const elW  = el.offsetWidth;
+  const elH  = el.offsetHeight;
+  const W    = cw();
+  const H    = ch();
+
+  let nx = d.origLeft + dx;
+  let ny = d.origTop  + dy;
+
+  let snapH = false, snapV = false;
+
+  /* Snap a centro horizontal (eje vertical de simetría) */
+  const centerX = (W - elW) / 2;
+  if (Math.abs(nx - centerX) < SNAP_PX) { nx = centerX; snapV = true; }
+
+  /* Snap a centro vertical (eje horizontal de simetría) */
+  const centerY = (H - elH) / 2;
+  if (Math.abs(ny - centerY) < SNAP_PX) { ny = centerY; snapH = true; }
+
+  /* Snap a bordes izquierdo / derecho */
+  if (Math.abs(nx)            < SNAP_PX) nx = 0;
+  if (Math.abs(nx + elW - W)  < SNAP_PX) nx = W - elW;
+
+  /* Snap a bordes superior / inferior */
+  if (Math.abs(ny)            < SNAP_PX) ny = 0;
+  if (Math.abs(ny + elH - H)  < SNAP_PX) ny = H - elH;
+
+  el.style.left = Math.round(nx) + 'px';
+  el.style.top  = Math.round(ny) + 'px';
+
+  /* Mostrar / ocultar guías de snap */
+  const sh = document.getElementById('snapH');
+  const sv = document.getElementById('snapV');
+  if (sh) { sh.style.display = snapH ? 'block' : 'none'; if (snapH) sh.style.top  = (H / 2) + 'px'; }
+  if (sv) { sv.style.display = snapV ? 'block' : 'none'; if (snapV) sv.style.left = (W / 2) + 'px'; }
+
+  /* Status bar: posición actual */
+  document.getElementById('sbPos').textContent = `X:${Math.round(nx)} Y:${Math.round(ny)}`;
+}
+
+function onElPointerUp(e) {
+  this.removeEventListener('pointermove', onElPointerMove);
+  this.removeEventListener('pointerup',   onElPointerUp);
+  hideSnapGuides();
+  if (STATE.drag && STATE.drag.moved) scheduleSave();
+  STATE.drag = null;
+}
+
+function hideSnapGuides() {
+  const sh = document.getElementById('snapH');
+  const sv = document.getElementById('snapV');
+  if (sh) sh.style.display = 'none';
+  if (sv) sv.style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 3b — RESIZE PHOTOSHOP (8 handles)
+
+   Arquitectura:
+   - canvasRect capturado UNA VEZ en pointerdown (igual que drag)
+   - SIEMPRE forzamos width/height explícito antes de empezar
+     (arregla el bug "primer clic no hace nada")
+   - Mínimos de 10×6px para evitar elementos invisibles
+   - Soporte para todos los 8 handles: nw n ne e se s sw w
+   - Fórmulas simétricas: handles del lado izquierdo/top
+     ajustan TAMBIÉN la posición (left/top)
+══════════════════════════════════════════════════════════ */
+
+/* Reemplaza el stub vacío del Paso 2 */
+function onResizeStart(e) {
+  e.stopPropagation();
+  e.preventDefault();
+
+  const rh  = this;
+  const el  = rh.parentElement;
+  const dir = rh.dataset.dir;
+
+  /* ── CRÍTICO: forzar width/height explícito ANTES del resize ──
+     Sin esto, el primer clic no hace nada porque el elemento
+     no tiene dimensiones en style (solo computadas por CSS) */
+  if (!el.style.width  || el.style.width  === 'auto')
+    el.style.width  = el.offsetWidth  + 'px';
+  if (!el.style.height || el.style.height === 'auto')
+    el.style.height = el.offsetHeight + 'px';
+
+  const canvas = activeCanvas();
+  const cRect  = canvas.getBoundingClientRect(); /* Una sola vez */
+  const zoom   = STATE.zoom || 1;
+
+  const startCX = (e.clientX - cRect.left) / zoom;
+  const startCY = (e.clientY - cRect.top)  / zoom;
+
+  STATE.resize = {
+    rh, el, dir,
+    cRect, zoom,
+    startCX,  startCY,
+    origLeft:   parseFloat(el.style.left)   || 0,
+    origTop:    parseFloat(el.style.top)    || 0,
+    origWidth:  parseFloat(el.style.width)  || el.offsetWidth,
+    origHeight: parseFloat(el.style.height) || el.offsetHeight,
+  };
+
+  /* Seleccionar el elemento si no lo está */
+  if (!STATE.selectedIds.has(el.dataset.id)) selectEl(el);
+
+  rh.setPointerCapture(e.pointerId);
+  rh.addEventListener('pointermove', onResizeMove);
+  rh.addEventListener('pointerup',   onResizeEnd);
+}
+
+function onResizeMove(e) {
+  const r = STATE.resize;
+  if (!r) return;
+
+  const curCX = (e.clientX - r.cRect.left) / r.zoom;
+  const curCY = (e.clientY - r.cRect.top)  / r.zoom;
+  const dx    = curCX - r.startCX;
+  const dy    = curCY - r.startCY;
+
+  let newLeft = r.origLeft;
+  let newTop  = r.origTop;
+  let newW    = r.origWidth;
+  let newH    = r.origHeight;
+
+  /* ── Delta por handle ── */
+  switch(r.dir) {
+    case 'se': newW  =  r.origWidth  + dx;  newH =  r.origHeight + dy;  break;
+    case 'sw': newW  =  r.origWidth  - dx;  newH =  r.origHeight + dy;
+               newLeft = r.origLeft  + dx;  break;
+    case 'ne': newW  =  r.origWidth  + dx;  newH =  r.origHeight - dy;
+               newTop  = r.origTop   + dy;  break;
+    case 'nw': newW  =  r.origWidth  - dx;  newH =  r.origHeight - dy;
+               newLeft = r.origLeft  + dx;  newTop = r.origTop + dy; break;
+    case 'e':  newW  =  r.origWidth  + dx;  break;
+    case 'w':  newW  =  r.origWidth  - dx;  newLeft = r.origLeft + dx; break;
+    case 's':  newH  =  r.origHeight + dy;  break;
+    case 'n':  newH  =  r.origHeight - dy;  newTop  = r.origTop  + dy; break;
+  }
+
+  /* ── QR: SIEMPRE cuadrado (aspect lock). Usa el lado mayor del cambio
+     y aplica a ambas dimensiones para que no se deforme la imagen. ── */
+  if (r.el.dataset.type === 'qr') {
+    const side = Math.max(newW, newH);
+    /* Recalcular left/top según el handle para que el cuadrado crezca
+       desde la esquina correcta */
+    if (['w','nw','sw'].includes(r.dir)) newLeft = r.origLeft + r.origWidth - side;
+    if (['n','nw','ne'].includes(r.dir)) newTop  = r.origTop  + r.origHeight - side;
+    newW = side;
+    newH = side;
+  }
+
+  /* ── Tamaño mínimo (evita elementos invisibles) ── */
+  const MIN_W = 10, MIN_H = 6;
+  if (newW < MIN_W) {
+    if (['w','nw','sw'].includes(r.dir)) newLeft = r.origLeft + r.origWidth - MIN_W;
+    newW = MIN_W;
+  }
+  if (newH < MIN_H) {
+    if (['n','nw','ne'].includes(r.dir)) newTop = r.origTop + r.origHeight - MIN_H;
+    newH = MIN_H;
+  }
+
+  /* ── Aplicar ── */
+  r.el.style.left   = Math.round(newLeft) + 'px';
+  r.el.style.top    = Math.round(newTop)  + 'px';
+  r.el.style.width  = Math.round(newW)    + 'px';
+  r.el.style.height = Math.round(newH)    + 'px';
+
+  /* ── Status bar ── */
+  document.getElementById('sbSize').textContent =
+    Math.round(newW) + '×' + Math.round(newH) + ' px';
+  document.getElementById('sbPos').textContent  =
+    `X:${Math.round(newLeft)} Y:${Math.round(newTop)}`;
+}
+
+function onResizeEnd(e) {
+  this.removeEventListener('pointermove', onResizeMove);
+  this.removeEventListener('pointerup',   onResizeEnd);
+  STATE.resize = null;
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 3c — TECLADO (atajos completos)
+══════════════════════════════════════════════════════════ */
+
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement.tagName;
+  const isInput = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  const isEditing = document.activeElement.getAttribute('contenteditable') === 'true';
+
+  /* ── Ctrl+Z / Ctrl+Y ── */
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+    e.preventDefault();
+    e.shiftKey ? redo() : undo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+    e.preventDefault();
+    redo();
+    return;
+  }
+
+  /* ── Ctrl+D: duplicar elemento seleccionado ── */
+  if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+    e.preventDefault();
+    if (!isEditing) duplicateSelected();
+    return;
+  }
+
+  /* ── Nada más si estamos escribiendo ── */
+  if (isInput || isEditing) return;
+
+  /* ── Escape: deseleccionar ── */
+  if (e.key === 'Escape') { deselectAll(); return; }
+
+  /* ── Delete / Backspace: eliminar seleccionados ── */
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    if (STATE.selectedIds.size > 0) {
+      [...STATE.selectedIds].forEach(id => deleteEl(id));
+    }
+    return;
+  }
+
+  /* ── Flechas: mover 1px (Shift = 10px) ── */
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    if (STATE.selectedIds.size === 0) return;
+    e.preventDefault();
+    const d = e.shiftKey ? 10 : 1;
+    const canvas = activeCanvas();
+    STATE.selectedIds.forEach(id => {
+      const el = canvas.querySelector(`[data-id="${id}"]`);
+      if (!el) return;
+      const left = parseFloat(el.style.left) || 0;
+      const top  = parseFloat(el.style.top)  || 0;
+      if (e.key === 'ArrowLeft')  el.style.left = (left - d) + 'px';
+      if (e.key === 'ArrowRight') el.style.left = (left + d) + 'px';
+      if (e.key === 'ArrowUp')    el.style.top  = (top  - d) + 'px';
+      if (e.key === 'ArrowDown')  el.style.top  = (top  + d) + 'px';
+    });
+    scheduleSave();
+    return;
+  }
+
+  /* ── Ctrl+A: seleccionar todos ── */
+  if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+    e.preventDefault();
+    selectAll();
+    return;
+  }
+
+  /* ── [ / ] : capas (enviar atrás / traer adelante) ── */
+  if (e.key === '[') { e.preventDefault(); e.shiftKey ? sendToBack()  : sendBackward(); return; }
+  if (e.key === ']') { e.preventDefault(); e.shiftKey ? bringToFront() : bringForward(); return; }
+});
+
+function selectAll() {
+  const canvas = activeCanvas();
+  canvas.querySelectorAll('.el').forEach(el => {
+    el.classList.add('sel-multi');
+    STATE.selectedIds.add(el.dataset.id);
+  });
+  const n = STATE.selectedIds.size;
+  document.getElementById('sbSel').textContent = n > 0 ? `${n} elementos` : 'Sin selección';
+}
+
+/* ══════════════════════════════════════════════════════════
+   PASO 3d — CANVAS MOUSEDOWN (inicia "box-select" si
+   se arrastra en zona vacía — NO necesario para MVP,
+   pero el clic vacío ya deselecciona desde Paso 2)
+══════════════════════════════════════════════════════════ */
+
+/* El clic en zona vacía ya fue registrado en Paso 2.
+   Aquí sólo aseguramos que el stage no propague eventos
+   que no sean del canvas */
+document.getElementById('canvasStage').addEventListener('pointerdown', e => {
+  /* Si el clic es directamente en el stage (no en .el) → deseleccionar */
+  if (e.target === e.currentTarget ||
+      e.target.id === 'canvasFront' ||
+      e.target.id === 'canvasBack') {
+    deselectAll();
+  }
+});
+
+
+console.log('V2 Paso 1a/1b: HTML + CSS + State ✓');
+</script>
+</body>
+</html>

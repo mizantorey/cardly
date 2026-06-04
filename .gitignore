@@ -1,0 +1,17 @@
+# Archivos temporales / del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Temporales de pruebas
+_*.py
+_*.js
+_*.png
+*.log
+.playwright-mcp/
