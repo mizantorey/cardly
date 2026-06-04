@@ -17,7 +17,7 @@
 
 <br>
 
-**[▶ Abrir Cardly](https://github.com/USUARIO/cardly)** &nbsp;·&nbsp; un solo archivo `index.html`, ábrelo y a diseñar.
+**[▶ Abrir Cardly](https://github.com/mizantorey/cardly)** &nbsp;·&nbsp; un solo archivo `index.html`, ábrelo y a diseñar.
 
 </div>
 
@@ -49,7 +49,7 @@ Cardly es un **editor de tarjetas de presentación completo** que corre 100% en 
 2. Abre `index.html` con doble clic. Listo.
 
 **Opción 2 — Úsalo online (GitHub Pages):**
-> Si activas GitHub Pages en este repo, tu Cardly vivirá en `https://USUARIO.github.io/cardly`
+> Si activas GitHub Pages en este repo, tu Cardly vivirá en `https://mizantorey.github.io/cardly`
 
 No hay paso 3. No hay login. No hay nada que instalar.
 
