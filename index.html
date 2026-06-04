@@ -115,8 +115,6 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   padding:6px 12px;background:var(--bg2);border-bottom:1px solid var(--border);
   gap:8px;flex-shrink:0;
 }
-.mob-badge{font-size:11px;font-weight:700;color:var(--dim)}
-
 /* Backdrop for mobile drawers */
 .backdrop{
   display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
@@ -451,33 +449,49 @@ select.inp{cursor:pointer}
    RESPONSIVE — Mobile (< 768px)
 ══════════════════════════════════════════════════════════ */
 @media(max-width:768px){
-  .topbar{padding:0 8px;gap:5px}
-  .tb-logo-badge{display:none}  /* en móvil: solo ícono + "Cardly" */
+  /* ── Topbar mínimo: solo logo + undo/redo + Exportar ── */
+  .topbar{padding:0 8px;gap:6px;overflow:visible}
+  .tb-logo-badge{display:none}
   .tb-sep{display:none}
+  .face-toggle{display:none}       /* → mobile-bar */
+  .orient-wrap{display:none}       /* → mobile-bar */
+  #btnGuides{display:none}         /* poco usado en móvil */
   .add-group,.zoom-group{display:none}
-  .tbtn{padding:4px 8px;font-size:10px}
-  .face-btn{padding:3px 8px;font-size:9px}
-  .mobile-bar{display:flex}
+  .tbtn{padding:5px 9px;font-size:11px}
+  #btnUndo,#btnRedo{padding:5px 8px}
 
+  /* ── Mobile-bar: navegación principal ── */
+  .mobile-bar{display:flex;gap:6px;padding:6px 10px}
+
+  /* ── Drawers laterales (debajo de topbar 48 + mobile-bar ~44) ── */
   .sidebar-l,.sidebar-r{
-    position:fixed;top:0;bottom:0;z-index:300;
+    position:fixed;top:0;bottom:0;z-index:320;
     transition:transform .28s cubic-bezier(.4,0,.2,1);
   }
   .sidebar-l{
-    left:0;width:240px;top:48px;
-    transform:translateX(-105%);
-    box-shadow:4px 0 24px rgba(0,0,0,.5);
+    left:0;width:min(82vw,280px);
+    transform:translateX(-102%);
+    box-shadow:4px 0 30px rgba(0,0,0,.55);
   }
   .sidebar-l.mob-open{transform:translateX(0)}
   .sidebar-r{
-    right:0;width:260px;top:48px;
-    transform:translateX(105%);
-    box-shadow:-4px 0 24px rgba(0,0,0,.5);
+    right:0;width:min(86vw,290px);
+    transform:translateX(102%);
+    box-shadow:-4px 0 30px rgba(0,0,0,.55);
   }
   .sidebar-r.mob-open{transform:translateX(0)}
-  .editor-main{padding:8px 6px 4px}
+
+  .editor-main{padding:10px 6px 6px}
   .statusbar{font-size:8px;padding:0 8px;gap:8px}
-  .statusbar .sb-sep{display:none}
+  .statusbar .sb-sep,
+  #sbTemplate,#sbZoom{display:none}  /* lo esencial en pantalla chica */
+}
+
+/* Pantallas muy chicas (< 380px): aún más compacto */
+@media(max-width:380px){
+  .tb-logo-text{font-size:13px}
+  .mb-face-btn{padding:5px 8px;font-size:10px}
+  .mb-btn span{display:none}        /* solo íconos */
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -485,6 +499,24 @@ select.inp{cursor:pointer}
 ══════════════════════════════════════════════════════════ */
 #logoInput{display:none}
 .hidden{display:none!important}
+
+/* ── Botones de la mobile-bar ── */
+.mb-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:transparent;border:1px solid var(--border);border-radius:7px;
+  color:var(--text);font-size:16px;padding:4px 10px;cursor:pointer;
+  font-family:'Inter',sans-serif;min-width:40px;line-height:1.1;flex-shrink:0;
+}
+.mb-btn span{font-size:8px;color:var(--dim);font-weight:600;letter-spacing:.04em}
+.mb-btn:active{background:var(--bg3);border-color:var(--accent)}
+.mb-btn:disabled{opacity:.35;pointer-events:none}
+.mb-face{display:flex;background:var(--bg3);border-radius:7px;padding:2px;gap:2px;flex:1;justify-content:center}
+.mb-face-btn{
+  flex:1;padding:6px 4px;border-radius:5px;font-size:11px;font-weight:700;
+  border:none;background:transparent;color:var(--dim);cursor:pointer;
+  font-family:'Inter',sans-serif;letter-spacing:.04em;
+}
+.mb-face-btn.active{background:var(--accent);color:#fff}
 
 /* Spinner del toast de exportación */
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -546,11 +578,15 @@ select.inp{cursor:pointer}
   </div>
 </header>
 
-<!-- ══ MOBILE BAR ════════════════════════════════════════== -->
+<!-- ══ MOBILE BAR (navegación principal en móvil) ══════════ -->
 <div class="mobile-bar">
-  <button class="tbtn" onclick="toggleMobPanel('left')">☰ Plantillas</button>
-  <span class="mob-badge" id="mobOrientBadge">H</span>
-  <button class="tbtn" onclick="toggleMobPanel('right')">⚙ Props</button>
+  <button class="mb-btn" onclick="toggleMobPanel('left')" title="Plantillas">☰<span>Diseños</span></button>
+  <div class="mb-face">
+    <button class="mb-face-btn active" id="mbBtnFront" onclick="switchFace('front')">FRENTE</button>
+    <button class="mb-face-btn"        id="mbBtnBack"  onclick="switchFace('back')">REVERSO</button>
+  </div>
+  <button class="mb-btn" id="mbBtnOrient" onclick="toggleOrientation()" title="Girar horizontal/vertical">⇔<span id="mbOrientLbl">Horiz.</span></button>
+  <button class="mb-btn" onclick="toggleMobPanel('right')" title="Editar / Propiedades">⚙<span>Editar</span></button>
 </div>
 <div class="backdrop" id="backdrop" onclick="closeMobPanels()"></div>
 
@@ -1057,12 +1093,18 @@ function sizeCanvases() {
 }
 
 function updateOrientBtn() {
-  const btn = document.getElementById('btnOrient');
   const isP = STATE.orientation === 'portrait';
-  btn.textContent = isP ? '↕ V' : '⇔ H';
-  btn.title = isP ? 'Modo vertical (clic para horizontal)' : 'Modo horizontal (clic para vertical)';
-  const badge = document.getElementById('mobOrientBadge');
-  if (badge) badge.textContent = isP ? 'V' : 'H';
+  /* Topbar (escritorio) */
+  const btn = document.getElementById('btnOrient');
+  if (btn) {
+    btn.textContent = isP ? '↕ V' : '⇔ H';
+    btn.title = isP ? 'Modo vertical (clic para horizontal)' : 'Modo horizontal (clic para vertical)';
+  }
+  /* Mobile-bar */
+  const mbBtn = document.getElementById('mbBtnOrient');
+  const mbLbl = document.getElementById('mbOrientLbl');
+  if (mbBtn) mbBtn.firstChild.textContent = isP ? '↕' : '⇔';
+  if (mbLbl) mbLbl.textContent = isP ? 'Vert.' : 'Horiz.';
 }
 
 function toggleOrientation() {
@@ -1141,29 +1183,41 @@ function remapAllElements(oldW, oldH, newW, newH) {
 
       /* ── QR: cuadrado, factor uniforme, centro preservado ── */
       if (type === 'qr') {
-        const cx = (x + w/2) * sx;  /* centro reescalado */
+        /* MANTENER el tamaño del QR (NO escalar con sMin: eso acumulaba
+           y lo encogía en cada cambio H↔V). Solo reposicionar el centro
+           proporcionalmente, y reducir SOLO si no cabe en el nuevo canvas. */
+        let nw = w;                                   /* tamaño actual, sin acumular */
+        const maxSide = Math.min(newW - 16, newH - 16);
+        if (nw > maxSide) nw = maxSide;               /* solo si no cabe */
+        const cx = (x + w/2) * sx;                    /* centro reescalado */
         const cy = (y + h/2) * sy;
-        const nw = w * sMin;        /* tamaño uniforme → sigue cuadrado */
         let nx = cx - nw/2;
         let ny = cy - nw/2;
-        /* clamp dentro del canvas con 8px de margen */
         nx = Math.max(8, Math.min(nx, newW - nw - 8));
         ny = Math.max(8, Math.min(ny, newH - nw - 8));
         el.style.left   = Math.round(nx) + 'px';
         el.style.top    = Math.round(ny) + 'px';
         el.style.width  = Math.round(nw) + 'px';
         el.style.height = Math.round(nw) + 'px';
-        /* Regenerar el QR para que la imagen se ajuste al nuevo tamaño */
         if (el.dataset.qrUrl) genQRInEl(el, el.dataset.qrUrl, el.dataset.qrFg, el.dataset.qrBg);
         return;
       }
 
-      /* ── Logo: factor uniforme (no deformar) ── */
+      /* ── Logo: MANTENER tamaño (no acumular), solo reposicionar ── */
       if (type === 'logo') {
-        el.style.left   = Math.round(x * sx) + 'px';
-        el.style.top    = Math.round(y * sy) + 'px';
-        el.style.width  = Math.round(w * sMin) + 'px';
-        el.style.height = Math.round(h * sMin) + 'px';
+        let nw = w, nh = h;
+        const maxW = newW - 16, maxH = newH - 16;
+        if (nw > maxW) { const k = maxW / nw; nw = maxW; nh = nh * k; } /* solo si no cabe */
+        if (nh > maxH) { const k = maxH / nh; nh = maxH; nw = nw * k; }
+        const cx = (x + w/2) * sx;
+        const cy = (y + h/2) * sy;
+        let nx = cx - nw/2, ny = cy - nh/2;
+        nx = Math.max(0, Math.min(nx, newW - nw));
+        ny = Math.max(0, Math.min(ny, newH - nh));
+        el.style.left   = Math.round(nx) + 'px';
+        el.style.top    = Math.round(ny) + 'px';
+        el.style.width  = Math.round(nw) + 'px';
+        el.style.height = Math.round(nh) + 'px';
         return;
       }
 
@@ -1231,6 +1285,9 @@ function loadTemplate(id) {
 
   /* 9. Label */
   updateCanvasLabel();
+
+  /* 10. En móvil: cerrar el drawer para ver la tarjeta elegida */
+  if (window.innerWidth <= 768) closeMobPanels();
 }
 
 function renderFace(face, data) {
@@ -1248,6 +1305,10 @@ function showFace(face) {
   document.getElementById('canvasBack').style.display  = face === 'back'  ? 'block' : 'none';
   document.getElementById('btnFront').className = 'face-btn' + (face === 'front' ? ' active' : '');
   document.getElementById('btnBack').className  = 'face-btn' + (face === 'back'  ? ' active' : '');
+  /* Sincronizar toggle de la mobile-bar */
+  const mf = document.getElementById('mbBtnFront'), mb = document.getElementById('mbBtnBack');
+  if (mf) mf.className = 'mb-face-btn' + (face === 'front' ? ' active' : '');
+  if (mb) mb.className = 'mb-face-btn' + (face === 'back'  ? ' active' : '');
   updateCanvasLabel();
 
   /* Sincronizar color de fondo al cambiar cara */
